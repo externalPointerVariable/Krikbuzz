@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "NODE_ENV=production tsx server.ts",
     "seed": "tsx scripts/seed.ts",
+    "load-test": "tsx scripts/load-test.ts",
     "lint": "oxlint .",
     "lint:fix": "oxlint --fix .",
     "fmt": "oxfmt",
