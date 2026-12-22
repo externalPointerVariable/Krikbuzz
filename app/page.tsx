@@ -4,26 +4,30 @@ import Link from "next/link";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Scorecard } from "@/components/match/scorecard";
+import { PredictionCard } from "@/components/match/prediction-card";
+import { LeaderboardCard } from "@/components/match/leaderboard-card";
+import { ChatPanel } from "@/components/match/chat-panel";
 
 export default function Home() {
   const { user, clearAuth } = useAuthStore();
 
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
+    <main className="flex flex-1 flex-col items-center gap-4 p-6">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Krikbuzz Live</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
+        <CardContent className="flex flex-col gap-3">
           {user ? (
-            <>
-              <p className="text-sm text-muted-foreground">
-                Signed in as <span className="font-medium text-foreground">{user.name}</span> ({user.role})
-              </p>
-              <Button variant="outline" onClick={clearAuth}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm text-muted-foreground">
+                {user.name} ({user.role})
+              </span>
+              <Button size="sm" variant="outline" onClick={clearAuth}>
                 Log out
               </Button>
-            </>
+            </div>
           ) : (
             <div className="flex gap-3">
               <Link href="/login" className="flex-1">
@@ -36,6 +40,10 @@ export default function Home() {
           )}
         </CardContent>
       </Card>
+      <Scorecard />
+      <PredictionCard />
+      <LeaderboardCard />
+      <ChatPanel />
     </main>
   );
 }

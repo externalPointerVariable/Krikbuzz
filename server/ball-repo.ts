@@ -1,6 +1,7 @@
 import { getPool } from "@/lib/db";
 import { resolveNextDelivery } from "@/lib/cricket/cursor";
 import { publishMatchEvent } from "./bus";
+import { scoreOverPredictions } from "./prediction-repo";
 
 export async function stepMatch(matchId: string) {
   const client = await getPool().connect();
@@ -34,6 +35,9 @@ export async function stepMatch(matchId: string) {
        b.deliveryIndex, b.striker, b.nonStriker, b.bowler, b.runsBat,
        b.extraRuns, b.extraType, b.wicketType, b.playerOut, JSON.stringify(b.score)],
     );
+    if (b.score.legalBalls % 6 === 0 || b.inningsOver) {
+      await scoreOverPredictions(client, matchId, next.nextCycle, b.innings, b.overNo);
+    }
     if (next.nextCycle > 4) {
       await client.query("DELETE FROM balls WHERE match_id = $1 AND cycle <= $2", [
         matchId,

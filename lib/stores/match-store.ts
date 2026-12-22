@@ -10,13 +10,14 @@ export interface BallRecord {
   extra_runs: number;
   extra_type: string | null;
   wicket_type: string | null;
-  score: {
-    runs: number;
-    wickets: number;
-    legalBalls: number;
-    runRate: number;
-    target: number | null;
-  };
+  score: { runs: number; wickets: number; legalBalls: number; runRate: number; target: number | null };
+}
+
+export interface ChatItem {
+  id: string;
+  user_name: string;
+  text: string;
+  created_at: string;
 }
 
 export type WsStatus = "connecting" | "live" | "reconnecting";
@@ -24,10 +25,12 @@ export type WsStatus = "connecting" | "live" | "reconnecting";
 interface MatchState {
   title: string;
   balls: BallRecord[];
+  chatMessages: ChatItem[];
   lastSeq: number;
   status: WsStatus;
-  setSnapshot: (title: string, balls: BallRecord[]) => void;
+  setSnapshot: (title: string, balls: BallRecord[], chatMessages?: ChatItem[]) => void;
   applyBall: (ball: BallRecord) => "applied" | "ignored" | "gap";
+  addChatMessage: (msg: ChatItem) => void;
   setStatus: (status: WsStatus) => void;
   reset: () => void;
 }
@@ -35,11 +38,12 @@ interface MatchState {
 export const useMatchStore = create<MatchState>((set, get) => ({
   title: "Demo Match",
   balls: [],
+  chatMessages: [],
   lastSeq: 0,
   status: "connecting",
-  setSnapshot: (title, balls) => {
+  setSnapshot: (title, balls, chatMessages = []) => {
     const lastSeq = balls.length > 0 ? balls[balls.length - 1].seq : 0;
-    set({ title, balls, lastSeq });
+    set({ title, balls, chatMessages, lastSeq });
   },
   applyBall: (ball) => {
     const { lastSeq, balls } = get();
@@ -48,6 +52,13 @@ export const useMatchStore = create<MatchState>((set, get) => ({
     set({ balls: [...balls, ball], lastSeq: ball.seq });
     return "applied";
   },
+  addChatMessage: (msg) =>
+    set((s) =>
+      s.chatMessages.some((m) => m.id === msg.id)
+        ? s
+        : { chatMessages: [...s.chatMessages.slice(-49), msg] },
+    ),
   setStatus: (status) => set({ status }),
-  reset: () => set({ title: "Demo Match", balls: [], lastSeq: 0, status: "connecting" }),
+  reset: () =>
+    set({ title: "Demo Match", balls: [], chatMessages: [], lastSeq: 0, status: "connecting" }),
 }));
