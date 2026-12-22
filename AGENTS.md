@@ -116,3 +116,10 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+
+## Krikbuzz Live
+Spec: docs/problem-statement.md. Design: Phase/01-architecture.md and Phase/02-rules.md.
+Build one phase at a time from Phase/phase-N-*.md.
+Stack: Next.js custom server (server.ts) + ws + Postgres (pg, plain SQL).
+Use pnpm. Ask before adding a dependency. Write the tests for a phase first.
+Rule: Every source file must be at most 100 lines of code.
