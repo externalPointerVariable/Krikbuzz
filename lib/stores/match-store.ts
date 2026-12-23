@@ -3,6 +3,8 @@ import { create } from "zustand";
 export interface BallRecord {
   seq: number;
   innings: number;
+  over_no?: number;
+  ball_no?: number;
   striker: string;
   non_striker: string;
   bowler: string;
@@ -10,28 +12,29 @@ export interface BallRecord {
   extra_runs: number;
   extra_type: string | null;
   wicket_type: string | null;
+  commentary?: string | null;
   score: { runs: number; wickets: number; legalBalls: number; runRate: number; target: number | null };
 }
 
-export interface ChatItem {
-  id: string;
-  user_name: string;
-  text: string;
-  created_at: string;
-}
-
+export interface ChatItem { id: string; user_name: string; text: string; created_at: string; }
+export interface SummaryItem { cycle: number; innings: number; summary: string; highlights: string[]; }
 export type WsStatus = "connecting" | "live" | "reconnecting";
 
 interface MatchState {
   title: string;
   balls: BallRecord[];
   chatMessages: ChatItem[];
+  summary: SummaryItem | null;
   lastSeq: number;
   status: WsStatus;
-  setSnapshot: (title: string, balls: BallRecord[], chatMessages?: ChatItem[]) => void;
+  isOffline: boolean;
+  setSnapshot: (title: string, balls: BallRecord[], chatMessages?: ChatItem[], summary?: SummaryItem | null) => void;
   applyBall: (ball: BallRecord) => "applied" | "ignored" | "gap";
+  setBallCommentary: (seq: number, commentary: string) => void;
   addChatMessage: (msg: ChatItem) => void;
+  setSummary: (summary: SummaryItem) => void;
   setStatus: (status: WsStatus) => void;
+  setOffline: (isOffline: boolean) => void;
   reset: () => void;
 }
 
@@ -39,11 +42,13 @@ export const useMatchStore = create<MatchState>((set, get) => ({
   title: "Demo Match",
   balls: [],
   chatMessages: [],
+  summary: null,
   lastSeq: 0,
   status: "connecting",
-  setSnapshot: (title, balls, chatMessages = []) => {
+  isOffline: false,
+  setSnapshot: (title, balls, chatMessages = [], summary = null) => {
     const lastSeq = balls.length > 0 ? balls[balls.length - 1].seq : 0;
-    set({ title, balls, chatMessages, lastSeq });
+    set({ title, balls, chatMessages, summary, lastSeq });
   },
   applyBall: (ball) => {
     const { lastSeq, balls } = get();
@@ -52,13 +57,15 @@ export const useMatchStore = create<MatchState>((set, get) => ({
     set({ balls: [...balls, ball], lastSeq: ball.seq });
     return "applied";
   },
+  setBallCommentary: (seq, commentary) =>
+    set((s) => ({ balls: s.balls.map((b) => (b.seq === seq ? { ...b, commentary } : b)) })),
   addChatMessage: (msg) =>
     set((s) =>
-      s.chatMessages.some((m) => m.id === msg.id)
-        ? s
-        : { chatMessages: [...s.chatMessages.slice(-49), msg] },
+      s.chatMessages.some((m) => m.id === msg.id) ? s : { chatMessages: [...s.chatMessages.slice(-49), msg] },
     ),
+  setSummary: (summary) => set({ summary }),
   setStatus: (status) => set({ status }),
+  setOffline: (isOffline) => set({ isOffline }),
   reset: () =>
-    set({ title: "Demo Match", balls: [], chatMessages: [], lastSeq: 0, status: "connecting" }),
+    set({ title: "Demo Match", balls: [], chatMessages: [], summary: null, lastSeq: 0, status: "connecting", isOffline: false }),
 }));

@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useMatchStore } from "@/lib/stores/match-store";
 
 export function useMatchWs(matchId: string) {
-  const { setSnapshot, applyBall, addChatMessage, setStatus } = useMatchStore();
+  const { setSnapshot, applyBall, setBallCommentary, addChatMessage, setSummary, setStatus } = useMatchStore();
 
   useEffect(() => {
     let closed = false;
@@ -27,6 +27,10 @@ export function useMatchWs(matchId: string) {
         const msg = JSON.parse(ev.data);
         if (msg.type === "ball" && msg.ball) {
           if (applyBall(msg.ball) === "gap") ws?.close();
+        } else if (msg.type === "commentary" && typeof msg.seq === "number" && msg.commentary) {
+          setBallCommentary(msg.seq, msg.commentary);
+        } else if (msg.type === "summary" && msg.summary) {
+          setSummary(msg.summary);
         } else if (msg.type === "chat" && msg.message) {
           addChatMessage(msg.message);
         } else if (msg.type === "hb" && typeof msg.seq === "number") {
@@ -44,16 +48,18 @@ export function useMatchWs(matchId: string) {
 
     const init = async () => {
       setStatus("connecting");
-      const [mRes, bRes, cRes] = await Promise.all([
+      const [mRes, bRes, cRes, sRes] = await Promise.all([
         fetch(`/api/matches/${matchId}`),
         fetch(`/api/matches/${matchId}/balls?since=0`),
         fetch(`/api/matches/${matchId}/chat`),
+        fetch(`/api/matches/${matchId}/summary`),
       ]);
       if (closed) return;
       const title = mRes.ok ? (await mRes.json()).match?.title || "Demo Match" : "Demo Match";
       const balls = bRes.ok ? (await bRes.json()).balls || [] : [];
       const chat = cRes.ok ? (await cRes.json()).messages || [] : [];
-      setSnapshot(title, balls, chat);
+      const summary = sRes.ok ? (await sRes.json()).summary ?? null : null;
+      setSnapshot(title, balls, chat, summary);
       connect();
     };
 
@@ -72,5 +78,5 @@ export function useMatchWs(matchId: string) {
       document.removeEventListener("visibilitychange", reconnectNow);
       ws?.close();
     };
-  }, [matchId, setSnapshot, applyBall, addChatMessage, setStatus]);
+  }, [matchId, setSnapshot, applyBall, setBallCommentary, addChatMessage, setSummary, setStatus]);
 }

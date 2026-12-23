@@ -5,6 +5,8 @@ import { useAuthStore } from "@/lib/stores/auth-store";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Scorecard } from "@/components/match/scorecard";
+import { CommentaryFeed } from "@/components/match/commentary-feed";
+import { AskBox } from "@/components/match/ask-box";
 import { PredictionCard } from "@/components/match/prediction-card";
 import { LeaderboardCard } from "@/components/match/leaderboard-card";
 import { ChatPanel } from "@/components/match/chat-panel";
@@ -13,7 +15,7 @@ export default function Home() {
   const { user, clearAuth } = useAuthStore();
 
   return (
-    <main className="flex flex-1 flex-col items-center gap-4 p-6">
+    <main className="flex flex-1 flex-col items-center gap-4 px-3 py-4 sm:p-6">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Krikbuzz Live</CardTitle>
@@ -41,6 +43,8 @@ export default function Home() {
         </CardContent>
       </Card>
       <Scorecard />
+      <CommentaryFeed />
+      <AskBox />
       <PredictionCard />
       <LeaderboardCard />
       <ChatPanel />

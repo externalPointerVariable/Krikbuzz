@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: krikbuzz
+    ports:
+      - "5432:5432"
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+  app1:
+    build: .
+    ports:
+      - "3001:3000"
+    environment:
+      DATABASE_URL: postgres://postgres:password@postgres:5432/krikbuzz
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: local-compose-secret
+      ADMIN_EMAIL: admin@krikbuzz.local
+      ADMIN_PASSWORD: admin12345
+    depends_on: [postgres, redis]
+  app2:
+    build: .
+    ports:
+      - "3002:3000"
+    environment:
+      DATABASE_URL: postgres://postgres:password@postgres:5432/krikbuzz
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: local-compose-secret
+      ADMIN_EMAIL: admin@krikbuzz.local
+      ADMIN_PASSWORD: admin12345
+    depends_on: [postgres, redis]

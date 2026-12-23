@@ -23,7 +23,7 @@ export function keywordRoute(question: string): { intent: AskIntent; entity?: st
   if (/(who will win|last year|next match|ipl|career|history|weather)/.test(q)) {
     return { intent: "unknown" };
   }
-  if (q.includes("run rate") || q.includes("rr")) return { intent: "run_rate" };
+  if (q.includes("run rate") || /\brr\b/.test(q)) return { intent: "run_rate" };
   if (q.includes("target") || q.includes("need")) return { intent: "target" };
   if (q.includes("top scorer") || q.includes("highest")) return { intent: "top_scorer" };
   if (q.includes("last over") || q.includes("previous over")) return { intent: "last_over" };

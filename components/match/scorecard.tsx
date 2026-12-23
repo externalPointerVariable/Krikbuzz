@@ -11,7 +11,7 @@ import { BallStrip } from "./ball-strip";
 export function Scorecard() {
   useMatchWs("demo");
   const { token, user } = useAuthStore();
-  const { title, balls, status } = useMatchStore();
+  const { title, balls, status, isOffline } = useMatchStore();
 
   async function sim(action: "start" | "pause" | "step" | "reset") {
     if (!token) return;
@@ -28,17 +28,18 @@ export function Scorecard() {
   const s1 = latest && stats ? stats.batters[latest.striker] : null;
   const s2 = latest && stats ? stats.batters[latest.non_striker] : null;
   const bw = latest && stats ? stats.bowlers[latest.bowler] : null;
+  const badge = isOffline ? "Offline · stale" : status;
 
   return (
     <Card className="w-full max-w-md">
       <CardHeader className="flex flex-row items-center justify-between gap-2">
-        <CardTitle>{title}</CardTitle>
-        <span className="rounded-full border px-2 py-0.5 text-xs capitalize text-muted-foreground">
-          {status}
+        <CardTitle className="truncate">{title}</CardTitle>
+        <span className="shrink-0 rounded-full border px-2 py-0.5 text-xs capitalize text-muted-foreground">
+          {badge}
         </span>
       </CardHeader>
       <CardContent className="flex flex-col gap-3 text-sm">
-        <div className="flex items-baseline justify-between">
+        <div className="flex items-baseline justify-between" aria-live="polite">
           <span className="text-2xl font-bold">{s ? `${s.runs}/${s.wickets}` : "0/0"}</span>
           <span className="text-muted-foreground">
             Overs {s ? formatOvers(s.legalBalls) : "0.0"} · RR {s?.runRate ?? 0}
