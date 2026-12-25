@@ -19,7 +19,8 @@ export async function stepMatch(matchId: string) {
     }
     const next = resolveNextDelivery(match);
     const b = next.ball;
-    const seeded = getSeededCommentary(next.nextScriptId, b.innings, b.deliveryIndex);
+    const useLiveAi = process.env.LIVE_AI_COMMENTARY === "true";
+    const seeded = useLiveAi ? null : getSeededCommentary(next.nextScriptId, b.innings, b.deliveryIndex);
     const uRes = await client.query(
       `UPDATE matches SET last_seq = last_seq + 1, cycle = $2, innings = $3,
        current_over = $4, script_id = $5, delivery_index = $6, title = $7

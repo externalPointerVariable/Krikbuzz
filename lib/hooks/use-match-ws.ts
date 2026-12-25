@@ -29,8 +29,13 @@ export function useMatchWs(matchId: string) {
           if (applyBall(msg.ball) === "gap") ws?.close();
         } else if (msg.type === "commentary" && typeof msg.seq === "number" && msg.commentary) {
           setBallCommentary(msg.seq, msg.commentary);
-        } else if (msg.type === "summary" && msg.summary) {
-          setSummary(msg.summary);
+        } else if (msg.type === "summary" && typeof msg.summary === "string") {
+          setSummary({
+            cycle: msg.cycle ?? 1,
+            innings: msg.innings ?? 1,
+            summary: msg.summary,
+            highlights: Array.isArray(msg.highlights) ? msg.highlights : [],
+          });
         } else if (msg.type === "chat" && msg.message) {
           addChatMessage(msg.message);
         } else if (msg.type === "hb" && typeof msg.seq === "number") {
