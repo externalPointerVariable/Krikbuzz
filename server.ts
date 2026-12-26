@@ -1,6 +1,13 @@
 import { createServer } from "node:http";
 import next from "next";
 import { attachWsServer } from "./server/ws-hub";
+import { startSimulator } from "./server/simulator";
+
+try {
+  process.loadEnvFile?.(".env");
+} catch {
+  // .env optional in production
+}
 
 const port = Number.parseInt(process.env.PORT || "3000", 10);
 const dev = process.env.NODE_ENV !== "production";
@@ -25,5 +32,6 @@ app.prepare().then(() => {
 
   server.listen(port, () => {
     console.log(`> Ready on http://localhost:${port} (${dev ? "dev" : "prod"})`);
+    startSimulator();
   });
 });

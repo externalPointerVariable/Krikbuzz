@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getMatchConditions } from "@/lib/cricket/conditions";
 import { query } from "@/lib/db";
 
 export async function GET(
@@ -16,9 +17,9 @@ export async function GET(
     "SELECT * FROM balls WHERE match_id = $1 ORDER BY seq DESC LIMIT 1",
     [id],
   );
+  const conditions = getMatchConditions(Number(match.script_id ?? 1), Number(match.cycle ?? 1));
   return NextResponse.json(
-    { match, latestBall: bRes.rows[0] ?? null },
+    { match, latestBall: bRes.rows[0] ?? null, conditions },
     { status: 200 },
   );
 }
-

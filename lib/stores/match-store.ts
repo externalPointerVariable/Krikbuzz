@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { MatchConditions } from "@/lib/cricket/conditions";
 
 export interface BallRecord {
   seq: number;
@@ -22,13 +23,14 @@ export type WsStatus = "connecting" | "live" | "reconnecting";
 
 interface MatchState {
   title: string;
+  conditions: MatchConditions | null;
   balls: BallRecord[];
   chatMessages: ChatItem[];
   summary: SummaryItem | null;
   lastSeq: number;
   status: WsStatus;
   isOffline: boolean;
-  setSnapshot: (title: string, balls: BallRecord[], chatMessages?: ChatItem[], summary?: SummaryItem | null) => void;
+  setSnapshot: (title: string, balls: BallRecord[], chatMessages?: ChatItem[], summary?: SummaryItem | null, conditions?: MatchConditions | null) => void;
   applyBall: (ball: BallRecord) => "applied" | "ignored" | "gap";
   setBallCommentary: (seq: number, commentary: string) => void;
   addChatMessage: (msg: ChatItem) => void;
@@ -40,15 +42,16 @@ interface MatchState {
 
 export const useMatchStore = create<MatchState>((set, get) => ({
   title: "Demo Match",
+  conditions: null,
   balls: [],
   chatMessages: [],
   summary: null,
   lastSeq: 0,
   status: "connecting",
   isOffline: false,
-  setSnapshot: (title, balls, chatMessages = [], summary = null) => {
+  setSnapshot: (title, balls, chatMessages = [], summary = null, conditions = null) => {
     const lastSeq = balls.length > 0 ? balls[balls.length - 1].seq : 0;
-    set({ title, balls, chatMessages, summary, lastSeq });
+    set({ title, balls, chatMessages, summary, conditions, lastSeq });
   },
   applyBall: (ball) => {
     const { lastSeq, balls } = get();
@@ -60,12 +63,10 @@ export const useMatchStore = create<MatchState>((set, get) => ({
   setBallCommentary: (seq, commentary) =>
     set((s) => ({ balls: s.balls.map((b) => (b.seq === seq ? { ...b, commentary } : b)) })),
   addChatMessage: (msg) =>
-    set((s) =>
-      s.chatMessages.some((m) => m.id === msg.id) ? s : { chatMessages: [...s.chatMessages.slice(-49), msg] },
-    ),
+    set((s) => (s.chatMessages.some((m) => m.id === msg.id) ? s : { chatMessages: [...s.chatMessages.slice(-49), msg] })),
   setSummary: (summary) => set({ summary }),
   setStatus: (status) => set({ status }),
   setOffline: (isOffline) => set({ isOffline }),
   reset: () =>
-    set({ title: "Demo Match", balls: [], chatMessages: [], summary: null, lastSeq: 0, status: "connecting", isOffline: false }),
+    set({ title: "Demo Match", conditions: null, balls: [], chatMessages: [], summary: null, lastSeq: 0, status: "connecting", isOffline: false }),
 }));

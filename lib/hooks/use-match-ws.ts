@@ -60,11 +60,13 @@ export function useMatchWs(matchId: string) {
         fetch(`/api/matches/${matchId}/summary`),
       ]);
       if (closed) return;
-      const title = mRes.ok ? (await mRes.json()).match?.title || "Demo Match" : "Demo Match";
+      const mJson = mRes.ok ? await mRes.json() : null;
+      const title = mJson?.match?.title || "Demo Match";
+      const conditions = mJson?.conditions ?? null;
       const balls = bRes.ok ? (await bRes.json()).balls || [] : [];
       const chat = cRes.ok ? (await cRes.json()).messages || [] : [];
       const summary = sRes.ok ? (await sRes.json()).summary ?? null : null;
-      setSnapshot(title, balls, chat, summary);
+      setSnapshot(title, balls, chat, summary, conditions);
       connect();
     };
 

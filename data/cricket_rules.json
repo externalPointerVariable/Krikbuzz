@@ -1,0 +1,129 @@
+{
+  "format": {
+    "name": "T20I",
+    "overs_per_innings": 20,
+    "odi_comparison_overs": 50,
+    "balls_per_over": 6
+  },
+  "fielding_restrictions": {
+    "circle_dimensions": {
+      "radius_yards": 30,
+      "measured_from": "centre of each wicket along the pitch",
+      "close_catching_distance_yards": 15
+    },
+    "phases": [
+      {
+        "name": "Powerplay",
+        "overs": "1-6",
+        "max_fielders_outside_circle": 2,
+        "odi_comparison": "Overs 1-10 max 2 outside"
+      },
+      {
+        "name": "Non-Powerplay",
+        "overs": "7-20",
+        "max_fielders_outside_circle": 5,
+        "odi_comparison": "Overs 11-40 max 4 outside; 41-50 max 5 outside"
+      }
+    ],
+    "leg_side_limits": {
+      "max_behind_square_leg": 2,
+      "max_total_leg_side": 5
+    },
+    "movement_rules": "No fielder may move significantly until the ball is struck or passes the striker; infringement results in a No-ball call."
+  },
+  "common_field_settings": {
+    "powerplay_attacking": {
+      "description": "Aggressive early-overs ring field looking for edges and top-edge catches with only 2 boundary riders.",
+      "positions": [
+        "Wicketkeeper",
+        "First Slip",
+        "Third Man (deep)",
+        "Backward Point",
+        "Cover",
+        "Mid-off",
+        "Mid-on",
+        "Mid-wicket",
+        "Square Leg",
+        "Fine Leg (deep)",
+        "Bowler"
+      ]
+    },
+    "death_overs_yorker_defensive": {
+      "description": "5 boundary sweepers protecting straight hits and square boundaries against yorkers and slower balls.",
+      "positions": [
+        "Wicketkeeper",
+        "Short Third Man",
+        "Deep Backward Point",
+        "Extra Cover",
+        "Long-off (deep)",
+        "Long-on (deep)",
+        "Deep Mid-wicket",
+        "Deep Square Leg",
+        "Short Fine Leg",
+        "Mid-off (ring)",
+        "Bowler"
+      ]
+    },
+    "spin_attacking": {
+      "description": "Middle-overs spin trap with catching options inside the ring and deep protection on the sweep/slog side.",
+      "positions": [
+        "Wicketkeeper",
+        "Slip",
+        "Backward Point",
+        "Extra Cover",
+        "Long-off (deep)",
+        "Mid-on",
+        "Long-on (deep)",
+        "Deep Mid-wicket",
+        "Short Fine Leg",
+        "Deep Square Leg",
+        "Bowler"
+      ]
+    }
+  },
+  "bowling_types": {
+    "pace_seam": {
+      "subtypes": ["Express Fast", "Fast-Medium", "Swing (Inswing/Outswing)", "Seam/Hit-the-deck"],
+      "tactics": ["Hard length in powerplay", "Wide yorkers", "Off-cutters & knuckleballs at death"]
+    },
+    "spin": {
+      "finger_spin": {
+        "subtypes": ["Right-arm Off-break", "Slow Left-arm Orthodox"],
+        "tactics": ["Attacking stumps", "Darting into pads", "Slower loop to left/right-handers"]
+      },
+      "wrist_spin": {
+        "subtypes": ["Right-arm Leg-break / Googly", "Left-arm Wrist-spin (Chinaman)"],
+        "tactics": ["Wide outside off", "Wrong'un at death", "Overspin bounce"]
+      }
+    }
+  },
+  "other_key_rules": {
+    "max_overs_per_bowler_t20": 4,
+    "max_overs_per_bowler_odi": 10,
+    "ball_spec": {
+      "brand": "Kookaburra Turf White",
+      "weight_grams": "155.9-163.0",
+      "circumference_cm": "22.4-22.9",
+      "balls_per_innings": 1
+    },
+    "squad_and_substitutes": {
+      "playing_xi": 11,
+      "max_tournament_squad": 15,
+      "concussion_sub": true,
+      "substitute_fielder_allowed": true
+    },
+    "free_hit": {
+      "triggered_by": "Every No-ball",
+      "dismissal_modes": ["runout", "hit the ball twice", "obstructing the field"]
+    },
+    "shortened_innings_powerplay_scaling": {
+      "5_overs": 1.5,
+      "6_overs": 1.8,
+      "8_overs": 2.4,
+      "10_overs": 3.0,
+      "12_overs": 3.6,
+      "15_overs": 4.5,
+      "20_overs": 6.0
+    }
+  }
+}

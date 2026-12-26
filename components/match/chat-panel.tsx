@@ -4,7 +4,6 @@ import { useState, type FormEvent } from "react";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { useMatchStore } from "@/lib/stores/match-store";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 export function ChatPanel() {
@@ -34,34 +33,33 @@ export function ChatPanel() {
   }
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle>Live Chat</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex max-h-48 flex-col gap-1.5 overflow-y-auto text-sm">
-          {messages.length === 0 ? (
-            <p className="text-xs text-muted-foreground">No messages yet.</p>
-          ) : (
-            messages.map((m) => (
-              <p key={m.id}>
-                <span className="font-medium">{m.user_name}: </span>
-                <span>{m.text}</span>
-              </p>
-            ))
-          )}
-        </div>
-        <form onSubmit={onSubmit} className="flex gap-2">
-          <Input
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder={token ? "Say something..." : "Log in to chat"}
-            disabled={!token || sending}
-          />
-          <Button type="submit" disabled={!token || sending}>Send</Button>
-        </form>
-        {error && <p className="text-xs text-destructive">{error}</p>}
-      </CardContent>
-    </Card>
+    <section aria-label="Live chat" className="flex flex-col gap-3 rounded-[20px] border border-[#24314A] bg-[#131C2E] p-5">
+      <h2 className="text-base font-semibold">Live Chat</h2>
+      <div className="flex max-h-56 flex-col gap-2 overflow-y-auto text-sm">
+        {messages.length === 0 ? (
+          <p className="text-xs text-[#AAB8CE]">No messages yet.</p>
+        ) : (
+          messages.map((m) => (
+            <div key={m.id} className="rounded-xl bg-[#0B1220] px-3 py-2">
+              <span className="font-semibold text-[#C6F24E]">{m.user_name}: </span>
+              <span className="text-[#EEF2F8]">{m.text}</span>
+            </div>
+          ))
+        )}
+      </div>
+      <form onSubmit={onSubmit} className="flex gap-2">
+        <Input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={token ? "Say something..." : "Log in to chat"}
+          disabled={!token || sending}
+          className="border-[#2C4563] bg-[#0B1220] text-[#EEF2F8] placeholder:text-[#AAB8CE]"
+        />
+        <Button type="submit" disabled={!token || sending} className="bg-[#C6F24E] font-semibold text-[#0B1220] hover:bg-[#d4f76f]">
+          Send
+        </Button>
+      </form>
+      {error && <p className="text-xs text-[#FF6B5E]">{error}</p>}
+    </section>
   );
 }

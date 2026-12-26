@@ -18,13 +18,12 @@ export function resolveNextDelivery(cursor: MatchCursor): {
 } {
   let { cycle, innings, script_id: scriptId, delivery_index: idx } = cursor;
 
-  const inn1 = generateInningsScript(scriptId, 1, null);
+  const inn1 = generateInningsScript(scriptId, 1, null, cycle);
   const target = inn1[inn1.length - 1].score.runs + 1;
 
   if (innings === 1 && idx < inn1.length) {
-    const ball = inn1[idx];
     return {
-      ball,
+      ball: inn1[idx],
       nextCycle: cycle,
       nextInnings: 1,
       nextScriptId: scriptId,
@@ -38,11 +37,10 @@ export function resolveNextDelivery(cursor: MatchCursor): {
     idx = 0;
   }
 
-  const inn2 = generateInningsScript(scriptId, 2, target);
+  const inn2 = generateInningsScript(scriptId, 2, target, cycle);
   if (idx < inn2.length) {
-    const ball = inn2[idx];
     return {
-      ball,
+      ball: inn2[idx],
       nextCycle: cycle,
       nextInnings: 2,
       nextScriptId: scriptId,
@@ -53,7 +51,7 @@ export function resolveNextDelivery(cursor: MatchCursor): {
 
   const nextCycle = cycle + 1;
   const nextScriptId = (scriptId % 3) + 1;
-  const freshInn1 = generateInningsScript(nextScriptId, 1, null);
+  const freshInn1 = generateInningsScript(nextScriptId, 1, null, nextCycle);
   return {
     ball: freshInn1[0],
     nextCycle,
@@ -63,4 +61,3 @@ export function resolveNextDelivery(cursor: MatchCursor): {
     title: (MATCH_SCRIPTS[nextScriptId] ?? MATCH_SCRIPTS[1]).title,
   };
 }
-

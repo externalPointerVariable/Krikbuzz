@@ -5,12 +5,12 @@ import { BUCKETS, type Bucket } from "@/lib/scoring";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { useMatchStore } from "@/lib/stores/match-store";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function PredictionCard() {
   const { token } = useAuthStore();
   const balls = useMatchStore((s) => s.balls);
   const [pickedKey, setPickedKey] = useState<string | null>(null);
+  const [pickedBucket, setPickedBucket] = useState<Bucket | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
   const latest = balls[balls.length - 1];
@@ -37,24 +37,37 @@ export function PredictionCard() {
       return;
     }
     setPickedKey(targetKey);
+    setPickedBucket(bucket);
     setMsg(`Locked ${bucket} for Over ${nextOver}`);
   }
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle>Predict Over {nextOver} (Inn {innings})</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex gap-2">
-          {BUCKETS.map((b) => (
-            <Button key={b} variant="outline" className="flex-1" disabled={isLocked} onClick={() => submitPick(b)}>
+    <section aria-label="Predict the over" className="flex flex-col gap-3 rounded-[20px] border border-[#24314A] bg-[#131C2E] p-5">
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-semibold">Predict Over {nextOver}</h2>
+        <span className="text-xs text-[#AAB8CE]">Innings {innings}</span>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {BUCKETS.map((b) => {
+          const active = isLocked && pickedBucket === b;
+          return (
+            <Button
+              key={b}
+              variant="outline"
+              disabled={isLocked}
+              onClick={() => submitPick(b)}
+              className={
+                active
+                  ? "border-[#C6F24E] bg-[#C6F24E] font-bold text-[#0B1220]"
+                  : "border-[#2C4563] bg-[#0B1220] text-[#EEF2F8] hover:border-[#C6F24E] hover:bg-[#1B2740]"
+              }
+            >
               {b} runs
             </Button>
-          ))}
-        </div>
-        {msg && <p className="text-xs text-muted-foreground">{msg}</p>}
-      </CardContent>
-    </Card>
+          );
+        })}
+      </div>
+      {msg && <p className="text-xs text-[#C6F24E]">{msg}</p>}
+    </section>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useMatchStore } from "@/lib/stores/match-store";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface LeaderRow {
   user_id: string;
@@ -26,22 +25,25 @@ export function LeaderboardCard() {
   }, [latestLegal]);
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle>Leaderboard</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-2 text-sm">
-        {rows.length === 0 ? (
-          <p className="text-xs text-muted-foreground">No scored predictions yet.</p>
-        ) : (
-          rows.map((r, idx) => (
-            <div key={r.user_id} className="flex items-center justify-between">
-              <span>{idx + 1}. {r.name}</span>
-              <span className="font-medium">{r.total_points} pts ({r.exact_picks} exact)</span>
+    <section aria-label="Leaderboard" className="flex flex-col gap-3 rounded-[20px] border border-[#24314A] bg-[#131C2E] p-5">
+      <h2 className="text-base font-semibold">Leaderboard</h2>
+      {rows.length === 0 ? (
+        <p className="text-xs text-[#AAB8CE]">No scored predictions yet.</p>
+      ) : (
+        <div className="flex flex-col divide-y divide-[#24314A] text-sm">
+          {rows.map((r, idx) => (
+            <div key={r.user_id} className="flex items-center justify-between py-2">
+              <span className="truncate">
+                <span className="mr-2 font-semibold text-[#C6F24E]">{idx + 1}.</span>
+                {r.name}
+              </span>
+              <span className="shrink-0 font-semibold text-[#EEF2F8]">
+                {r.total_points} pts <span className="text-xs font-normal text-[#AAB8CE]">({r.exact_picks})</span>
+              </span>
             </div>
-          ))
-        )}
-      </CardContent>
-    </Card>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }

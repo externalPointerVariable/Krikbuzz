@@ -1,0 +1,13 @@
+{
+  "tournament": "ICC Men's T20 World Cup 2026",
+  "stadiums": [
+    { "name": "Narendra Modi Stadium", "city": "Ahmedabad", "country": "India", "pitch_type": "batting" },
+    { "name": "Wankhede Stadium", "city": "Mumbai", "country": "India", "pitch_type": "batting" },
+    { "name": "Eden Gardens", "city": "Kolkata", "country": "India", "pitch_type": "pace" },
+    { "name": "MA Chidambaram Stadium", "city": "Chennai", "country": "India", "pitch_type": "spin" },
+    { "name": "M Chinnaswamy Stadium", "city": "Bengaluru", "country": "India", "pitch_type": "batting" },
+    { "name": "Arun Jaitley Stadium", "city": "Delhi", "country": "India", "pitch_type": "balanced" },
+    { "name": "R Premadasa Stadium", "city": "Colombo", "country": "Sri Lanka", "pitch_type": "spin" },
+    { "name": "Pallekele International Stadium", "city": "Kandy", "country": "Sri Lanka", "pitch_type": "pace" }
+  ]
+}

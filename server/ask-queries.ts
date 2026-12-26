@@ -51,16 +51,22 @@ export async function runAskIntent(
   }
   if (intent === "bowler_figures") {
     const targetBowler = entity || b.bowler;
-    const bw = await query<{ runs: string; wkts: string; legal: string }>(
-      `SELECT COALESCE(SUM(CASE WHEN extra_type IN ('bye','legbye') THEN 0 ELSE runs_bat + extra_runs END),0) AS runs,
-              COUNT(*) FILTER (WHERE wicket_type IS NOT NULL AND wicket_type != 'runout') AS wkts,
-              COUNT(*) FILTER (WHERE extra_type IS NULL OR extra_type NOT IN ('wide','noball')) AS legal
-       FROM balls WHERE match_id = $1 AND cycle = $2 AND innings = $3 AND bowler ILIKE $4`,
+    const bw = await query<{ runs: string; wkts: string; legal: string; maidens: string }>(
+      `WITH ov AS (
+         SELECT over_no,
+                COUNT(*) FILTER (WHERE extra_type IS NULL OR extra_type NOT IN ('wide','noball')) AS legal,
+                COALESCE(SUM(CASE WHEN extra_type IN ('bye','legbye') THEN 0 ELSE runs_bat + extra_runs END),0) AS runs,
+                COUNT(*) FILTER (WHERE wicket_type IS NOT NULL AND wicket_type != 'runout') AS wkts
+         FROM balls WHERE match_id = $1 AND cycle = $2 AND innings = $3 AND bowler ILIKE $4
+         GROUP BY over_no
+       )
+       SELECT COALESCE(SUM(runs),0) AS runs, COALESCE(SUM(wkts),0) AS wkts,
+              COALESCE(SUM(legal),0) AS legal, COUNT(*) FILTER (WHERE legal = 6 AND runs = 0) AS maidens FROM ov`,
       [matchId, b.cycle, b.innings, `%${targetBowler}%`],
     );
     const r = bw.rows[0];
     const legal = Number(r?.legal ?? 0);
-    return `${targetBowler}: ${Math.floor(legal / 6)}.${legal % 6}-${r?.runs ?? 0}-${r?.wkts ?? 0}.`;
+    return `${targetBowler}: ${Math.floor(legal / 6)}.${legal % 6}-${r?.maidens ?? 0}-${r?.runs ?? 0}-${r?.wkts ?? 0}.`;
   }
   const batRes = await query<{ striker: string; runs: string; balls: string }>(
     `SELECT striker, SUM(runs_bat) AS runs, COUNT(*) FILTER (WHERE extra_type IS DISTINCT FROM 'wide') AS balls
