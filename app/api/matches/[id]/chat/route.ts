@@ -59,7 +59,14 @@ export async function POST(
     .values({ matchId: id, userId: auth.user.id, text: parsed.data.text })
     .returning();
 
-  const message = { ...row, user_name: auth.user.name };
+  const message = {
+    id: row.id,
+    match_id: row.matchId,
+    user_id: row.userId,
+    user_name: auth.user.name,
+    text: row.text,
+    created_at: row.createdAt,
+  };
   publishMatchEvent({ type: "chat", matchId: id, payload: { message } });
   return NextResponse.json({ message }, { status: 201 });
 }

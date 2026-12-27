@@ -11,21 +11,16 @@ const ballRows = [
   { matchId: "demo", seq: 2, overNo: 1, ballNo: 2, nonStriker: "B", runsBat: 4, extraRuns: 0, extraType: null, wicketType: null },
 ];
 
-let tableIdx = 0;
 vi.mock("@/lib/db", () => ({
   getDb: () => ({
     select: () => ({
       from: (tbl: unknown) => {
-        const isMatches = String((tbl as { [k: symbol]: string })?.[Symbol.for("drizzle:Name")] || "").includes("matches") || (tableIdx++ % 2 === 0 && false);
+        const isMatches = String((tbl as { [k: symbol]: string })?.[Symbol.for("drizzle:Name")] || "").includes("matches");
+        const arr = isMatches ? [match] : [ballRows[1]];
         const chain = {
           where: () => chain,
-          orderBy: () => {
-            const arr = isMatches ? [match] : [ballRows[1]];
-            return Object.assign(Promise.resolve(isMatches ? [match] : [ballRows[1]]), {
-              limit: async () => arr,
-            });
-          },
-          limit: async () => (isMatches ? [match] : [ballRows[1]]),
+          orderBy: () => Object.assign(Promise.resolve(arr), { limit: async () => arr }),
+          limit: async () => arr,
         };
         return chain;
       },

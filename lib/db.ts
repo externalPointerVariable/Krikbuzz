@@ -1,6 +1,7 @@
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool, type QueryResult, type QueryResultRow } from "pg";
 import * as schema from "../db/schema";
+import { getServerEnv } from "./env";
 
 export type DbClient = NodePgDatabase<typeof schema>;
 export type DbTx = Parameters<Parameters<DbClient["transaction"]>[0]>[0];
@@ -22,7 +23,7 @@ export function pgSslConfig(connectionString: string) {
 
 export function getPool(): Pool {
   if (!globalForDb.__pgPool) {
-    const connectionString = process.env.DATABASE_URL;
+    const connectionString = getServerEnv().DATABASE_URL;
     if (!connectionString) throw new Error("DATABASE_URL is not set");
     const pool = new Pool({
       connectionString,

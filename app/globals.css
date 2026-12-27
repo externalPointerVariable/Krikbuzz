@@ -1,3 +1,4 @@
+/* Hallmark · redesign: polish · scope: app · theme: brand */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -9,16 +10,25 @@
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-surface-elevated: var(--surface-elevated);
 }
 
 :root {
@@ -26,30 +36,53 @@
   --foreground: #EEF2F8;
   --card: #131C2E;
   --card-foreground: #EEF2F8;
+  --popover: #131C2E;
+  --popover-foreground: #EEF2F8;
   --primary: #C6F24E;
   --primary-foreground: #0B1220;
   --secondary: #1B2740;
   --secondary-foreground: #EEF2F8;
+  --accent: #1B2740;
+  --accent-foreground: #EEF2F8;
   --muted: #1B2740;
   --muted-foreground: #AAB8CE;
   --border: #24314A;
   --input: #24314A;
   --ring: #C6F24E;
   --destructive: #FF6B5E;
-  --radius: 0.75rem;
+  --warning: #FFC857;
+  --warning-foreground: #1A0503;
+  --success: #2A9D8F;
+  --success-foreground: #EEF2F8;
+  --surface-elevated: #17324A;
+  --radius: 1rem;
+  color-scheme: dark;
+}
+
+html, body {
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+input, textarea {
+  caret-color: var(--primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 @keyframes googly-bob {
   50% { transform: translateY(-6px); }
 }
 
-@keyframes googly-pop {
-  from { opacity: 0; transform: translateY(20px) scale(0.9); }
-}
-
 .googly-bob { animation: googly-bob 2.4s ease-in-out infinite; }
-.googly-pop { animation: googly-pop 0.3s cubic-bezier(0.2, 1.4, 0.4, 1); transform-origin: bottom right; }
 
 @media (prefers-reduced-motion: reduce) {
-  .googly-bob, .googly-pop { animation: none; }
+  .googly-bob { animation: none; }
 }

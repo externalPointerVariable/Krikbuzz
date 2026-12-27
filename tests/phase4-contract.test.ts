@@ -57,7 +57,12 @@ describe("Phase 4 Predictions & Chat contract", () => {
 
     resetRateLimits();
     for (let i = 0; i < 5; i++) {
-      expect((await postChat(req("http://localhost/api/matches/demo/chat", { text: `Shot ${i}!` }, token), ctx)).status).toBe(201);
+      const res = await postChat(req("http://localhost/api/matches/demo/chat", { text: `Shot ${i}!` }, token), ctx);
+      expect(res.status).toBe(201);
+      if (i === 0) {
+        const { message } = await res.json();
+        expect(message).toMatchObject({ match_id: "demo", user_id: "u1", user_name: "Fan", created_at: "2026-01-01" });
+      }
     }
     expect((await postChat(req("http://localhost/api/matches/demo/chat", { text: "6th msg" }, token), ctx)).status).toBe(429);
   });

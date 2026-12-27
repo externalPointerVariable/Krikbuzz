@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { balls } from "@/db/schema";
 import { getDb } from "@/lib/db";
+import { getServerEnv } from "@/lib/env";
 import { callLlm } from "@/lib/llm";
 import { templateCommentary, validateCommentaryNumbers, type BallFact } from "@/lib/commentary";
 import { publishMatchEvent } from "./bus";
@@ -18,7 +19,7 @@ export async function enrichBallCommentary(
   );
   const commentary = aiLine && validateCommentaryNumbers(aiLine, ball) ? aiLine : templateCommentary(ball);
 
-  if (process.env.DATABASE_URL) {
+  if (getServerEnv().DATABASE_URL) {
     await getDb()
       .update(balls)
       .set({ commentary })

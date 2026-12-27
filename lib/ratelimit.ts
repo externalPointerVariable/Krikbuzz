@@ -1,4 +1,5 @@
 import { Ratelimit } from "@upstash/ratelimit";
+import { getServerEnv } from "./env";
 import { getRedis } from "./redis";
 
 const globalForLimit = globalThis as unknown as {
@@ -25,7 +26,7 @@ export function checkRateLimit(key: string, limit = 5, windowMs = 10_000, now = 
 
 export async function checkAsyncRateLimit(key: string, limit = 5, windowMs = 10_000): Promise<boolean> {
   const redis = getRedis();
-  if (!redis || process.env.VITEST) return checkRateLimit(key, limit, windowMs);
+  if (!redis || getServerEnv().VITEST) return checkRateLimit(key, limit, windowMs);
   const limiterKey = `${limit}:${windowMs}`;
   if (!globalForLimit.__upstashLimiters) globalForLimit.__upstashLimiters = new Map();
   let rl = globalForLimit.__upstashLimiters.get(limiterKey);

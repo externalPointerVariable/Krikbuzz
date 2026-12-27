@@ -1,10 +1,23 @@
 "use client";
 
 import { useEffect } from "react";
+import { useShallow } from "zustand/react/shallow";
 import { useMatchStore } from "@/lib/stores/match-store";
+import { fetchMatchSnapshot, handleMatchWsMessage } from "./match-ws-helpers";
 
 export function useMatchWs(matchId: string) {
-  const { setSnapshot, applyBall, setBallCommentary, addChatMessage, setSummary, setStatus } = useMatchStore();
+  const { setSnapshot, applyBall, setBallCommentary, addChatMessage, setSummary, setStatus, setError } =
+    useMatchStore(
+      useShallow((s) => ({
+        setSnapshot: s.setSnapshot,
+        applyBall: s.applyBall,
+        setBallCommentary: s.setBallCommentary,
+        addChatMessage: s.addChatMessage,
+        setSummary: s.setSummary,
+        setStatus: s.setStatus,
+        setError: s.setError,
+      })),
+    );
 
   useEffect(() => {
     let closed = false;
@@ -18,30 +31,18 @@ export function useMatchWs(matchId: string) {
       const since = useMatchStore.getState().lastSeq;
       const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
       ws = new WebSocket(`${proto}//${window.location.host}/ws?matchId=${matchId}&since=${since}`);
-
       ws.onopen = () => {
         attempt = 0;
         setStatus("live");
       };
-      ws.onmessage = (ev) => {
-        const msg = JSON.parse(ev.data);
-        if (msg.type === "ball" && msg.ball) {
-          if (applyBall(msg.ball) === "gap") ws?.close();
-        } else if (msg.type === "commentary" && typeof msg.seq === "number" && msg.commentary) {
-          setBallCommentary(msg.seq, msg.commentary);
-        } else if (msg.type === "summary" && typeof msg.summary === "string") {
-          setSummary({
-            cycle: msg.cycle ?? 1,
-            innings: msg.innings ?? 1,
-            summary: msg.summary,
-            highlights: Array.isArray(msg.highlights) ? msg.highlights : [],
-          });
-        } else if (msg.type === "chat" && msg.message) {
-          addChatMessage(msg.message);
-        } else if (msg.type === "hb" && typeof msg.seq === "number") {
-          if (msg.seq > useMatchStore.getState().lastSeq) ws?.close();
-        }
-      };
+      ws.onmessage = (ev) =>
+        handleMatchWsMessage(String(ev.data), ws, {
+          applyBall,
+          setBallCommentary,
+          addChatMessage,
+          setSummary,
+          getLastSeq: () => useMatchStore.getState().lastSeq,
+        });
       ws.onclose = () => {
         if (closed) return;
         setStatus("reconnecting");
@@ -53,20 +54,14 @@ export function useMatchWs(matchId: string) {
 
     const init = async () => {
       setStatus("connecting");
-      const [mRes, bRes, cRes, sRes] = await Promise.all([
-        fetch(`/api/matches/${matchId}`),
-        fetch(`/api/matches/${matchId}/balls?since=0`),
-        fetch(`/api/matches/${matchId}/chat`),
-        fetch(`/api/matches/${matchId}/summary`),
-      ]);
-      if (closed) return;
-      const mJson = mRes.ok ? await mRes.json() : null;
-      const title = mJson?.match?.title || "Demo Match";
-      const conditions = mJson?.conditions ?? null;
-      const balls = bRes.ok ? (await bRes.json()).balls || [] : [];
-      const chat = cRes.ok ? (await cRes.json()).messages || [] : [];
-      const summary = sRes.ok ? (await sRes.json()).summary ?? null : null;
-      setSnapshot(title, balls, chat, summary, conditions);
+      try {
+        const snap = await fetchMatchSnapshot(matchId);
+        if (closed) return;
+        setSnapshot(snap.title, snap.balls, snap.chat, snap.summary, snap.conditions);
+      } catch (err) {
+        if (closed) return;
+        setError((err as Error).message || "Unable to connect to match feed");
+      }
       connect();
     };
 
@@ -85,5 +80,5 @@ export function useMatchWs(matchId: string) {
       document.removeEventListener("visibilitychange", reconnectNow);
       ws?.close();
     };
-  }, [matchId, setSnapshot, applyBall, setBallCommentary, addChatMessage, setSummary, setStatus]);
+  }, [matchId, setSnapshot, applyBall, setBallCommentary, addChatMessage, setSummary, setStatus, setError]);
 }

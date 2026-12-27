@@ -1,9 +1,10 @@
 import { and, asc, eq, gt } from "drizzle-orm";
 import { balls, matches } from "@/db/schema";
 import { getDb } from "@/lib/db";
+import { getServerEnv } from "@/lib/env";
 
 export async function fetchReplayBalls(matchId: string, since: number) {
-  if (!process.env.DATABASE_URL) return [];
+  if (!getServerEnv().DATABASE_URL) return [];
   const rows = await getDb()
     .select()
     .from(balls)
@@ -23,7 +24,7 @@ export async function fetchReplayBalls(matchId: string, since: number) {
 }
 
 export async function fetchLatestSeq(matchId: string): Promise<number> {
-  if (!process.env.DATABASE_URL) return 0;
+  if (!getServerEnv().DATABASE_URL) return 0;
   const [row] = await getDb()
     .select({ lastSeq: matches.lastSeq })
     .from(matches)

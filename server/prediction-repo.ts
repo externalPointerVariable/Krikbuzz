@@ -1,7 +1,9 @@
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
-import { balls, matches, predictions, users } from "@/db/schema";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { balls, matches, predictions } from "@/db/schema";
 import { getDb, type DbTx } from "@/lib/db";
 import { scorePrediction, type Bucket } from "@/lib/scoring";
+
+export { getLeaderboard } from "./leaderboard-repo";
 
 export async function placePrediction(input: {
   matchId: string;
@@ -23,7 +25,14 @@ export async function placePrediction(input: {
       const started = await tx
         .select({ seq: balls.seq })
         .from(balls)
-        .where(and(eq(balls.matchId, input.matchId), eq(balls.cycle, match.cycle), eq(balls.innings, input.innings), eq(balls.overNo, input.over)))
+        .where(
+          and(
+            eq(balls.matchId, input.matchId),
+            eq(balls.cycle, match.cycle),
+            eq(balls.innings, input.innings),
+            eq(balls.overNo, input.over),
+          ),
+        )
         .limit(1);
       if (started.length > 0) return { status: 409, error: "Over already started" };
 
@@ -52,30 +61,25 @@ export async function scoreOverPredictions(
   innings: number,
   overNo: number,
 ): Promise<void> {
-  const scope = and(eq(predictions.matchId, matchId), eq(predictions.cycle, cycle), eq(predictions.innings, innings), eq(predictions.overNo, overNo));
+  const scope = and(
+    eq(predictions.matchId, matchId),
+    eq(predictions.cycle, cycle),
+    eq(predictions.innings, innings),
+    eq(predictions.overNo, overNo),
+  );
   const [sum] = await tx
     .select({ total: sql<number>`COALESCE(SUM(${balls.runsBat} + ${balls.extraRuns}), 0)::int` })
     .from(balls)
     .where(and(eq(balls.matchId, matchId), eq(balls.cycle, cycle), eq(balls.innings, innings), eq(balls.overNo, overNo)));
 
   const overRuns = sum?.total ?? 0;
-  const picks = await tx.select({ userId: predictions.userId, bucket: predictions.bucket }).from(predictions).where(and(scope, isNull(predictions.points)));
+  const picks = await tx
+    .select({ userId: predictions.userId, bucket: predictions.bucket })
+    .from(predictions)
+    .where(and(scope, isNull(predictions.points)));
 
   for (const row of picks) {
     const pts = scorePrediction(row.bucket as Bucket, overRuns);
     await tx.update(predictions).set({ points: pts }).where(and(scope, eq(predictions.userId, row.userId)));
   }
-}
-
-export async function getLeaderboard(matchId: string) {
-  const totalPts = sql<number>`COALESCE(SUM(${predictions.points}), 0)::int`;
-  const exactPicks = sql<number>`COUNT(*) FILTER (WHERE ${predictions.points} = 10)::int`;
-  return getDb()
-    .select({ user_id: users.id, name: users.name, total_points: totalPts, exact_picks: exactPicks })
-    .from(predictions)
-    .innerJoin(users, eq(users.id, predictions.userId))
-    .where(and(eq(predictions.matchId, matchId), sql`${predictions.points} IS NOT NULL`))
-    .groupBy(users.id, users.name)
-    .orderBy(desc(totalPts), desc(exactPicks), asc(sql`MIN(${predictions.createdAt})`))
-    .limit(50);
 }

@@ -4,13 +4,15 @@ import { resolve } from "node:path";
 import { matches, users } from "@/db/schema";
 import { hashPassword } from "@/lib/auth/password";
 import { getDb, getPool } from "@/lib/db";
+import { getServerEnv } from "@/lib/env";
 
 export function validateRuntimeEnv(): void {
-  const dbUrl = process.env.DATABASE_URL;
+  const e = getServerEnv();
+  const dbUrl = e.DATABASE_URL;
   if (!dbUrl) {
     throw new Error("[env] DATABASE_URL is required at runtime");
   }
-  if (!process.env.JWT_SECRET) {
+  if (!e.JWT_SECRET) {
     console.warn("[env] JWT_SECRET not set; using insecure fallback");
   }
   if (existsSync("/.dockerenv") && /localhost|127\.0\.0\.1|::1/.test(dbUrl)) {
@@ -27,8 +29,9 @@ export async function ensureDbReady(maxAttempts = 6): Promise<void> {
       await getPool().query("SELECT 1");
       await getPool().query(schemaSql);
       const db = getDb();
-      const adminEmail = (process.env.ADMIN_EMAIL || "admin@krikbuzz.local").toLowerCase();
-      const adminPass = process.env.ADMIN_PASSWORD || "admin12345";
+      const e = getServerEnv();
+      const adminEmail = (e.ADMIN_EMAIL || "admin@krikbuzz.local").toLowerCase();
+      const adminPass = e.ADMIN_PASSWORD || "admin12345";
       await db
         .insert(users)
         .values({ email: adminEmail, name: "Admin", passwordHash: await hashPassword(adminPass), role: "admin" })

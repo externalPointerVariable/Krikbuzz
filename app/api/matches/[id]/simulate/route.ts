@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth/guards";
 import { simulateSchema } from "@/lib/auth/schemas";
+import { controlSimulation } from "@/server/sim-control";
 
 export async function POST(
   req: Request,
@@ -25,6 +26,11 @@ export async function POST(
   }
 
   const { id } = await context.params;
+  const updated = await controlSimulation(id, parsed.data.action);
+  if (!updated) {
+    return NextResponse.json({ error: "Match not found" }, { status: 404 });
+  }
+
   return NextResponse.json(
     { ok: true, matchId: id, action: parsed.data.action },
     { status: 200 },

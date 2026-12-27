@@ -1,43 +1,70 @@
 "use client";
 
 import Link from "next/link";
+import { useShallow } from "zustand/react/shallow";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  CricketBatIcon,
+  Login01Icon,
+  Logout01Icon,
+  ShieldKeyIcon,
+  UserAdd01Icon,
+  UserIcon,
+} from "@hugeicons/core-free-icons";
 import { useAuthStore } from "@/lib/stores/auth-store";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
 
 export function MatchHeader() {
-  const { user, clearAuth } = useAuthStore();
+  const { user, authStatus, clearAuth } = useAuthStore(
+    useShallow((s) => ({ user: s.user, authStatus: s.authStatus, clearAuth: s.clearAuth })),
+  );
 
   return (
-    <header className="w-full border-b border-[#24314A] bg-[#0B1220]/90 backdrop-blur">
-      <div className="mx-auto flex max-w-[1376px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-8">
-        <Link href="/" className="font-[family-name:var(--font-condensed)] text-2xl font-bold tracking-wide text-[#EEF2F8] sm:text-3xl">
-          KRIKBUZZ <span className="text-[#C6F24E]">LIVE</span>
+    <header className="w-full bg-background/90 backdrop-blur">
+      <nav aria-label="Primary" className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-8">
+        <Link href="/" className="flex items-center gap-2 font-condensed text-2xl font-bold tracking-wide text-foreground sm:text-3xl">
+          <HugeiconsIcon icon={CricketBatIcon} aria-hidden="true" className="size-6 shrink-0 text-primary" />
+          <span>KRIKBUZZ <span className="text-primary">LIVE</span></span>
         </Link>
-        {user ? (
-          <div className="flex items-center gap-3 text-sm">
-            <span className="text-[#EEF2F8]">{user.name}</span>
-            <span className="rounded-full bg-[#24314A] px-3 py-1 text-xs font-semibold uppercase text-[#C6F24E]">
-              {user.role}
-            </span>
-            <Button size="sm" variant="outline" className="border-[#2C4563] bg-transparent text-[#EEF2F8] hover:bg-[#1B2740]" onClick={clearAuth}>
-              Log out
-            </Button>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            <Link href="/login">
-              <Button size="sm" variant="outline" className="border-[#2C4563] bg-transparent text-[#EEF2F8] hover:bg-[#1B2740]">
+        <div className="flex min-h-8 items-center">
+          {authStatus === "checking" ? (
+            <div role="status" aria-live="polite" className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Spinner />
+              <span>Checking session…</span>
+            </div>
+          ) : authStatus === "authenticated" && user ? (
+            <div className="flex items-center gap-2.5 text-sm">
+              <span className="flex items-center gap-1.5 text-foreground">
+                <HugeiconsIcon icon={UserIcon} aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                <span className="max-w-28 truncate sm:max-w-none">{user.name}</span>
+              </span>
+              <Badge variant="secondary">
+                <HugeiconsIcon icon={user.role === "admin" ? ShieldKeyIcon : UserIcon} data-icon="inline-start" aria-hidden="true" />
+                {user.role === "admin" ? "Admin" : "Fan"}
+              </Badge>
+              <Button size="sm" variant="outline" onClick={clearAuth}>
+                <HugeiconsIcon icon={Logout01Icon} data-icon="inline-start" aria-hidden="true" />
+                Log out
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Link href="/login" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                <HugeiconsIcon icon={Login01Icon} data-icon="inline-start" aria-hidden="true" />
                 Log in
-              </Button>
-            </Link>
-            <Link href="/signup">
-              <Button size="sm" className="bg-[#C6F24E] font-semibold text-[#0B1220] hover:bg-[#d4f76f]">
+              </Link>
+              <Link href="/signup" className={buttonVariants({ size: "sm" })}>
+                <HugeiconsIcon icon={UserAdd01Icon} data-icon="inline-start" aria-hidden="true" />
                 Sign up
-              </Button>
-            </Link>
-          </div>
-        )}
-      </div>
+              </Link>
+            </div>
+          )}
+        </div>
+      </nav>
+      <Separator />
     </header>
   );
 }

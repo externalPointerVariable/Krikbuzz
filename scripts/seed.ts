@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { matches, users } from "../db/schema";
 import { getDb, getPool } from "../lib/db";
+import { getServerEnv } from "../lib/env";
 import { hashPassword } from "../lib/auth/password";
 
 async function seed() {
@@ -10,8 +11,9 @@ async function seed() {
   await getPool().query(schemaSql);
 
   const db = getDb();
-  const adminEmail = (process.env.ADMIN_EMAIL || "admin@krikbuzz.local").toLowerCase();
-  const adminPassword = process.env.ADMIN_PASSWORD || "admin12345";
+  const e = getServerEnv();
+  const adminEmail = (e.ADMIN_EMAIL || "admin@krikbuzz.local").toLowerCase();
+  const adminPassword = e.ADMIN_PASSWORD || "admin12345";
 
   await db
     .insert(users)

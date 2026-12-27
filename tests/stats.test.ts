@@ -25,4 +25,14 @@ describe("lib/cricket/stats", () => {
     expect(stats.bowlers.B2).toEqual({ legalBalls: 6, maidens: 1, runsConceded: 0, wickets: 0 });
     expect(formatOvers(6)).toBe("1.0");
   });
+
+  it("scopes stats to the requested cycle so prior cycles do not bleed", () => {
+    const balls = [
+      { cycle: 1, innings: 1, over_no: 1, striker: "A", bowler: "B1", runs_bat: 6, extra_runs: 0, extra_type: null, wicket_type: null },
+      { cycle: 2, innings: 1, over_no: 1, striker: "A", bowler: "B1", runs_bat: 2, extra_runs: 0, extra_type: null, wicket_type: null },
+    ];
+    const stats = computeInningsStats(balls, 1, 2);
+    expect(stats.batters.A).toEqual({ runs: 2, balls: 1, fours: 0, sixes: 0 });
+    expect(stats.bowlers.B1.runsConceded).toBe(2);
+  });
 });

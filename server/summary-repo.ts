@@ -1,56 +1,33 @@
-import { and, desc, eq, sql } from "drizzle-orm";
-import { balls, inningsSummaries } from "@/db/schema";
+import { and, desc, eq } from "drizzle-orm";
+import { inningsSummaries } from "@/db/schema";
+import { hasOnlyAllowedNumbers } from "@/lib/commentary";
 import { getDb } from "@/lib/db";
 import { callLlm } from "@/lib/llm";
 import { publishMatchEvent } from "./bus";
+import { buildSummaryHighlights } from "./summary-stats";
 
 export async function generateInningsSummary(matchId: string, cycle: number, innings: number) {
   const db = getDb();
   const [existing] = await db
     .select({ summary: inningsSummaries.summary, highlights: inningsSummaries.highlights })
     .from(inningsSummaries)
-    .where(and(eq(inningsSummaries.matchId, matchId), eq(inningsSummaries.cycle, cycle), eq(inningsSummaries.innings, innings)));
+    .where(
+      and(
+        eq(inningsSummaries.matchId, matchId),
+        eq(inningsSummaries.cycle, cycle),
+        eq(inningsSummaries.innings, innings),
+      ),
+    );
   if (existing) return existing;
 
-  const [tot] = await db
-    .select({
-      runs: sql<number>`COALESCE(SUM(${balls.runsBat} + ${balls.extraRuns}), 0)::int`,
-      wkts: sql<number>`COUNT(*) FILTER (WHERE ${balls.wicketType} IS NOT NULL)::int`,
-    })
-    .from(balls)
-    .where(and(eq(balls.matchId, matchId), eq(balls.cycle, cycle), eq(balls.innings, innings)));
-
-  const [bat] = await db
-    .select({ striker: balls.striker, runs: sql<number>`SUM(${balls.runsBat})::int` })
-    .from(balls)
-    .where(and(eq(balls.matchId, matchId), eq(balls.cycle, cycle), eq(balls.innings, innings)))
-    .groupBy(balls.striker)
-    .orderBy(desc(sql`SUM(${balls.runsBat})`))
-    .limit(1);
-
-  const [bowl] = await db
-    .select({
-      bowler: balls.bowler,
-      wkts: sql<number>`COUNT(*) FILTER (WHERE ${balls.wicketType} IS NOT NULL AND ${balls.wicketType} != 'runout')::int`,
-    })
-    .from(balls)
-    .where(and(eq(balls.matchId, matchId), eq(balls.cycle, cycle), eq(balls.innings, innings)))
-    .groupBy(balls.bowler)
-    .orderBy(desc(sql`COUNT(*) FILTER (WHERE ${balls.wicketType} IS NOT NULL AND ${balls.wicketType} != 'runout')`))
-    .limit(1);
-
-  const highlights = [
-    `Innings ${innings} total: ${tot?.runs ?? 0}/${tot?.wkts ?? 0}`,
-    bat ? `Top batter: ${bat.striker} (${bat.runs} runs)` : "No batting stats",
-    bowl ? `Top bowler: ${bowl.bowler} (${bowl.wkts} wkts)` : "No bowling stats",
-  ];
+  const { highlights, allowedNumbers } = await buildSummaryHighlights(db, matchId, cycle, innings);
   const fallback = `Innings ${innings} wrap: ${highlights.join(" | ")}.`;
   const ai = await callLlm(
     `Highlights: ${highlights.join("; ")}`,
     "Summarize these 3 cricket innings highlights in 1 crisp sentence without inventing numbers.",
     1500,
   );
-  const summary = ai || fallback;
+  const summary = ai && hasOnlyAllowedNumbers(ai, allowedNumbers) ? ai : fallback;
 
   await db
     .insert(inningsSummaries)

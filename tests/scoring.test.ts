@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bucketForRuns, scorePrediction } from "@/lib/scoring";
+import { bucketForRuns, getNextPredictableOver, scorePrediction } from "@/lib/scoring";
 
 describe("lib/scoring", () => {
   it("maps runs to buckets correctly", () => {
@@ -22,5 +22,15 @@ describe("lib/scoring", () => {
     expect(scorePrediction("11+", 18)).toBe(10);
     expect(scorePrediction("11+", 9)).toBe(3);
     expect(scorePrediction("11+", 3)).toBe(0);
+  });
+
+  it("computes the next unstarted over accurately across over breaks", () => {
+    expect(getNextPredictableOver(undefined)).toBe(1);
+    expect(getNextPredictableOver(0)).toBe(2);
+    expect(getNextPredictableOver(5)).toBe(2);
+    expect(getNextPredictableOver(6)).toBe(2);
+    expect(getNextPredictableOver(7)).toBe(3);
+    expect(getNextPredictableOver(12)).toBe(3);
+    expect(getNextPredictableOver(120)).toBe(20);
   });
 });

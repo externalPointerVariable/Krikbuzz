@@ -6,17 +6,27 @@ import { callLlm } from "../lib/llm";
 
 const USE_LLM = process.argv.includes("--llm");
 
+function parseLlmArray(raw: string | null): unknown[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw.match(/\[[\s\S]*\]/)?.[0] || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 async function batchEnrich(items: Array<{ key: string; fact: BallFact }>, out: Record<string, string>) {
   for (let i = 0; i < items.length; i += 20) {
     const chunk = items.slice(i, i + 20);
     const prompt = chunk
       .map((c, idx) => `${idx}: over ${c.fact.over_no}.${c.fact.ball_no} ${c.fact.bowler} to ${c.fact.striker}, bat ${c.fact.runs_bat}, ext ${c.fact.extra_runs}, wkt ${c.fact.wicket_type || "none"}, score ${c.fact.score.runs}/${c.fact.score.wickets}`)
       .join("\n");
-    const raw = await callLlm(prompt, 'Return ONLY JSON array of 1-line cricket commentary strings in order, using only provided numbers.', 8000);
-    const arr = raw ? (() => { try { return JSON.parse(raw.match(/\[[\s\S]*\]/)?.[0] || "[]"); } catch { return []; } })() : [];
+    const raw = await callLlm(prompt, "Return ONLY JSON array of 1-line cricket commentary strings in order, using only provided numbers.", 8000);
+    const arr = parseLlmArray(raw);
     chunk.forEach((c, idx) => {
-      const line = typeof arr[idx] === "string" && validateCommentaryNumbers(arr[idx], c.fact) ? arr[idx] : templateCommentary(c.fact);
-      out[c.key] = line;
+      const candidate = arr[idx];
+      out[c.key] = typeof candidate === "string" && validateCommentaryNumbers(candidate, c.fact) ? candidate : templateCommentary(c.fact);
     });
   }
 }

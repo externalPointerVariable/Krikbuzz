@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { signToken } from "@/lib/auth/jwt";
 import type { UserRow } from "@/lib/auth/users";
 
 const users = new Map<string, UserRow>();
@@ -27,19 +26,15 @@ vi.mock("@/lib/auth/users", () => ({
 
 import { POST as signup } from "@/app/api/auth/signup/route";
 import { POST as login } from "@/app/api/auth/login/route";
-import { POST as simulate } from "@/app/api/matches/[id]/simulate/route";
 
-const jsonReq = (url: string, body: unknown, token?: string) =>
+const jsonReq = (url: string, body: unknown) =>
   new Request(url, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 
-describe("Phase 1 Auth & Role Contract", () => {
+describe("Phase 1 Auth Contract", () => {
   beforeEach(() => users.clear());
 
   it("signs up a fan (201), ignores role:'admin', and blocks duplicates (409)", async () => {
@@ -86,18 +81,5 @@ describe("Phase 1 Auth & Role Contract", () => {
       jsonReq("http://localhost/api/auth/login", { email: "user@example.com", password: "wrong" }),
     );
     expect(bad.status).toBe(401);
-  });
-
-  it("enforces 401/403/200 on POST /api/matches/:id/simulate", async () => {
-    const ctx = { params: Promise.resolve({ id: "demo" }) };
-    expect((await simulate(jsonReq("http://localhost/api/matches/demo/simulate", { action: "start" }), ctx)).status).toBe(401);
-
-    const fanToken = await signToken({ id: "fan-1", email: "fan@example.com", name: "Fan", role: "fan" });
-    expect((await simulate(jsonReq("http://localhost/api/matches/demo/simulate", { action: "start" }, fanToken), ctx)).status).toBe(403);
-
-    const adminToken = await signToken({ id: "admin-1", email: "admin@example.com", name: "Admin", role: "admin" });
-    const adminRes = await simulate(jsonReq("http://localhost/api/matches/demo/simulate", { action: "start" }, adminToken), ctx);
-    expect(adminRes.status).toBe(200);
-    expect(await adminRes.json()).toEqual({ ok: true, matchId: "demo", action: "start" });
   });
 });

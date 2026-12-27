@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
+import { resolveAuthSession } from "@/lib/auth/client-session";
 import { useMatchStore } from "@/lib/stores/match-store";
 
 export function PwaRegister() {
   const setOffline = useMatchStore((s) => s.setOffline);
 
   useEffect(() => {
+    void resolveAuthSession();
     setOffline(!navigator.onLine);
     const onOnline = () => setOffline(false);
     const onOffline = () => setOffline(true);

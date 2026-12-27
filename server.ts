@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import next from "next";
 import { getPool } from "./lib/db";
+import { getServerEnv } from "./lib/env";
 import { ensureDbReady, validateRuntimeEnv } from "./server/bootstrap";
 import { closeMatchBus } from "./server/bus";
 import { startSimulator, stopSimulator } from "./server/simulator";
@@ -9,12 +10,13 @@ import { attachWsServer } from "./server/ws-hub";
 try {
   process.loadEnvFile?.(".env");
 } catch {
-  // .env optional in production/Docker
+  // optional in environments where vars are injected directly
 }
 
-const port = Number.parseInt(process.env.PORT || "3000", 10);
-const hostname = process.env.HOSTNAME || "0.0.0.0";
-const dev = process.env.NODE_ENV !== "production";
+const e = getServerEnv();
+const port = Number(e.PORT) || 3000;
+const hostname = e.HOSTNAME || "0.0.0.0";
+const dev = e.NODE_ENV !== "production";
 const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
 

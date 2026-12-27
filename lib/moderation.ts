@@ -1,3 +1,5 @@
+import { getServerEnv } from "./env";
+
 const BLOCKED_WORDS = [
   "fuck", "fck", "shit", "bitch", "asshole", "bastard", "dick", "cunt",
   "chutiya", "chutiye", "bhosdike", "bhosdi", "bhenchod", "behenchod",
@@ -32,7 +34,7 @@ export async function moderateText(
   if (isLocallyAbusive(text)) {
     return { allowed: false, reason: "local_filter" };
   }
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = getServerEnv().OPENAI_API_KEY;
   if (!apiKey) return { allowed: true };
 
   try {

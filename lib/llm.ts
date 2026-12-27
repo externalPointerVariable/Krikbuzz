@@ -1,3 +1,5 @@
+import { getServerEnv } from "./env";
+
 const DEFAULT_GROQ_MODEL = "openai/gpt-oss-20b";
 const DEFAULT_GEMINI_MODEL = "gemini-2.0-flash-lite";
 
@@ -6,9 +8,10 @@ async function callGroq(
   system: string,
   timeoutMs: number,
 ): Promise<string | null> {
-  const key = process.env.GROQ_API_KEY;
+  const e = getServerEnv();
+  const key = e.GROQ_API_KEY;
   if (!key) return null;
-  const model = process.env.LLM_MODEL || DEFAULT_GROQ_MODEL;
+  const model = e.LLM_MODEL || DEFAULT_GROQ_MODEL;
   try {
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
@@ -34,7 +37,7 @@ async function callGemini(
   system: string,
   timeoutMs: number,
 ): Promise<string | null> {
-  const key = process.env.GEMINI_API_KEY;
+  const key = getServerEnv().GEMINI_API_KEY;
   if (!key) return null;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${DEFAULT_GEMINI_MODEL}:generateContent?key=${key}`;
   try {

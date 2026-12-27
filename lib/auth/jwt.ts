@@ -1,4 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
+import { getServerEnv } from "../env";
 
 export type UserRole = "fan" | "admin";
 
@@ -10,7 +11,7 @@ export interface AuthUser {
 }
 
 function getSecret(): Uint8Array {
-  const secret = process.env.JWT_SECRET || "dev-secret-change-in-production";
+  const secret = getServerEnv().JWT_SECRET || "dev-secret-change-in-production";
   return new TextEncoder().encode(secret);
 }
 

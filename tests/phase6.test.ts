@@ -3,6 +3,7 @@ import manifest from "@/app/manifest";
 import { useMatchStore } from "@/lib/stores/match-store";
 import { cacheGet, cacheSet } from "@/lib/upstash";
 import { encodeRespCommand, extractRespMessages } from "@/server/redis-bus";
+import { extractRespBuffer } from "@/server/redis-resp";
 
 describe("Phase 6 PWA, offline state, Upstash & Redis RESP2", () => {
   it("provides a valid installable PWA manifest", () => {
@@ -26,14 +27,19 @@ describe("Phase 6 PWA, offline state, Upstash & Redis RESP2", () => {
     expect(await cacheGet("test:missing")).toBeNull();
   });
 
-  it("encodes and parses Redis RESP2 pub/sub frames", () => {
+  it("encodes and parses Redis RESP2 message and pmessage frames", () => {
     const wire = encodeRespCommand(["PUBLISH", "krikbuzz:demo", '{"type":"hb"}']);
     expect(wire).toContain("*3\r\n$7\r\nPUBLISH\r\n");
 
-    const sample =
-      '*3\r\n$7\r\nmessage\r\n$13\r\nkrikbuzz:demo\r\n$13\r\n{"type":"hb"}\r\n';
-    const { messages, rest } = extractRespMessages(sample);
-    expect(messages).toEqual(['{"type":"hb"}']);
-    expect(rest).toBe("");
+    const msgFrame = '*3\r\n$7\r\nmessage\r\n$13\r\nkrikbuzz:demo\r\n$13\r\n{"type":"hb"}\r\n';
+    expect(extractRespMessages(msgFrame)).toEqual({ messages: ['{"type":"hb"}'], rest: "" });
+
+    const pmsgFrame = '*4\r\n$8\r\npmessage\r\n$10\r\nkrikbuzz:*\r\n$13\r\nkrikbuzz:demo\r\n$13\r\n{"type":"hb"}\r\n';
+    const raw = Buffer.from(pmsgFrame, "utf8");
+    const first = extractRespBuffer(raw.subarray(0, 28));
+    expect(first.messages).toEqual([]);
+    const second = extractRespBuffer(Buffer.concat([first.rest, raw.subarray(28)]));
+    expect(second.messages).toEqual(['{"type":"hb"}']);
+    expect(second.rest.length).toBe(0);
   });
 });

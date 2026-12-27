@@ -27,9 +27,12 @@ export function getSeededCommentary(
   return cachedLines[`${scriptId}:${innings}:${deliveryIndex}`] ?? null;
 }
 
-export function validateCommentaryNumbers(line: string, ball: BallFact): boolean {
+export function hasOnlyAllowedNumbers(line: string, allowed: Set<string>): boolean {
   const found = line.match(/\b\d+(?:\.\d+)?\b/g);
-  if (!found) return true;
+  return !found || found.every((num) => allowed.has(num));
+}
+
+export function validateCommentaryNumbers(line: string, ball: BallFact): boolean {
   const allowed = new Set<string>([
     String(ball.over_no),
     String(ball.ball_no),
@@ -41,7 +44,7 @@ export function validateCommentaryNumbers(line: string, ball: BallFact): boolean
     String(ball.score.runRate),
     ...(ball.score.target !== null ? [String(ball.score.target)] : []),
   ]);
-  return found.every((num) => allowed.has(num));
+  return hasOnlyAllowedNumbers(line, allowed);
 }
 
 export function templateCommentary(ball: BallFact): string {

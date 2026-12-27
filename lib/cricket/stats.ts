@@ -2,6 +2,7 @@ import { isLegalDelivery } from "./engine";
 import type { ExtraType } from "./types";
 
 export interface StatBallInput {
+  cycle?: number;
   innings: number;
   over_no?: number;
   striker: string;
@@ -30,7 +31,7 @@ export function formatOvers(legalBalls: number): string {
   return `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
 }
 
-export function computeInningsStats(balls: StatBallInput[], innings: number) {
+export function computeInningsStats(balls: StatBallInput[], innings: number, cycle?: number) {
   const batters: Record<string, BatterStat> = {};
   const bowlers: Record<string, BowlerStat> = {};
   const overs = new Map<string, { bowler: string; legal: number; runs: number }>();
@@ -38,6 +39,7 @@ export function computeInningsStats(balls: StatBallInput[], innings: number) {
 
   for (const b of balls) {
     if (b.innings !== innings) continue;
+    if (cycle !== undefined && b.cycle !== cycle) continue;
     const bat = (batters[b.striker] ??= { runs: 0, balls: 0, fours: 0, sixes: 0 });
     bat.runs += b.runs_bat;
     if (b.extra_type !== "wide") bat.balls += 1;

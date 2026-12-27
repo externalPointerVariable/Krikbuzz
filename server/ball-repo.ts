@@ -1,8 +1,7 @@
-import { and, desc, eq, gt, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { balls, matches } from "@/db/schema";
 import { getDb } from "@/lib/db";
-import { getMatchConditions } from "@/lib/cricket/conditions";
-import { MATCH_SCRIPTS } from "@/lib/cricket/rosters";
+import { getServerEnv } from "@/lib/env";
 import { getSeededCommentary, type BallFact } from "@/lib/commentary";
 import { resolveNextDelivery } from "@/lib/cricket/cursor";
 import { enrichBallCommentary } from "./ai-worker";
@@ -23,7 +22,7 @@ export async function stepMatch(matchId: string) {
       delivery_index: m.deliveryIndex,
     });
     const b = next.ball;
-    const useLiveAi = process.env.LIVE_AI_COMMENTARY === "true";
+    const useLiveAi = getServerEnv().LIVE_AI_COMMENTARY === "true";
     const seeded = useLiveAi ? null : getSeededCommentary(next.nextScriptId, b.innings, b.deliveryIndex);
 
     const [u] = await tx
@@ -60,28 +59,22 @@ export async function stepMatch(matchId: string) {
     return { seq: u.lastSeq, row, seeded, inningsOver: b.inningsOver, cycle: next.nextCycle, innings: b.innings };
   });
 
-  if (published) {
-    const ball = { ...published.row, over_no: published.row.overNo, ball_no: published.row.ballNo, non_striker: published.row.nonStriker, runs_bat: published.row.runsBat, extra_runs: published.row.extraRuns, extra_type: published.row.extraType, wicket_type: published.row.wicketType };
-    publishMatchEvent({ type: "ball", matchId, seq: published.seq, payload: ball });
-    if (!published.seeded) void enrichBallCommentary(matchId, published.seq, ball as unknown as BallFact).catch(() => {});
-    if (published.inningsOver) void generateInningsSummary(matchId, published.cycle, published.innings).catch(() => {});
-  }
-  return published?.row ?? null;
+  if (!published) return null;
+  const { row } = published;
+  const ballFact: BallFact = {
+    over_no: row.overNo,
+    ball_no: row.ballNo,
+    striker: row.striker,
+    bowler: row.bowler,
+    runs_bat: row.runsBat,
+    extra_runs: row.extraRuns,
+    extra_type: row.extraType,
+    wicket_type: row.wicketType,
+    score: row.score,
+  };
+  const payload = { ...row, ...ballFact, non_striker: row.nonStriker };
+  publishMatchEvent({ type: "ball", matchId, seq: published.seq, payload });
+  if (!published.seeded) void enrichBallCommentary(matchId, published.seq, ballFact).catch(() => {});
+  if (published.inningsOver) void generateInningsSummary(matchId, published.cycle, published.innings).catch(() => {});
+  return row;
 }
-
-export async function controlSimulation(matchId: string, action: "start" | "pause" | "step" | "reset") {
-  if (action === "step") return stepMatch(matchId);
-  const db = getDb();
-  if (action === "start" || action === "pause") {
-    const [row] = await db.update(matches).set({ simRunning: action === "start" }).where(eq(matches.id, matchId)).returning();
-    return row ?? null;
-  }
-  const [row] = await db
-    .update(matches)
-    .set({ cycle: sql`${matches.cycle} + 1`, innings: 1, currentOver: 1, deliveryIndex: 0, scriptId: sql`(${matches.scriptId} % 3) + 1` })
-    .where(eq(matches.id, matchId))
-    .returning();
-  return row ?? null;
-}
-
-export { getMatchConditions, MATCH_SCRIPTS, desc };

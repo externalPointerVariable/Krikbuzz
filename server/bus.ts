@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import { getServerEnv } from "@/lib/env";
 import { createRedisBridge } from "./redis-bus";
 
 export interface MatchEvent {
@@ -18,8 +19,9 @@ export function getMatchBus(): EventEmitter {
     globalForBus.__matchBus = new EventEmitter();
     globalForBus.__matchBus.setMaxListeners(1000);
   }
-  if (!globalForBus.__redisBridge && process.env.REDIS_URL) {
-    globalForBus.__redisBridge = createRedisBridge(process.env.REDIS_URL, (raw) => {
+  const redisUrl = getServerEnv().REDIS_URL;
+  if (!globalForBus.__redisBridge && redisUrl) {
+    globalForBus.__redisBridge = createRedisBridge(redisUrl, (raw) => {
       try {
         const ev = JSON.parse(raw) as MatchEvent;
         globalForBus.__matchBus?.emit(`match:${ev.matchId}`, ev);

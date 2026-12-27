@@ -1,95 +1,87 @@
 "use client";
 
-import { computeInningsStats, formatOvers } from "@/lib/cricket/stats";
+import { useShallow } from "zustand/react/shallow";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { AlertCircleIcon } from "@hugeicons/core-free-icons";
+import { computeInningsStats } from "@/lib/cricket/stats";
 import { useMatchWs } from "@/lib/hooks/use-match-ws";
 import { useAuthStore } from "@/lib/stores/auth-store";
 import { useMatchStore } from "@/lib/stores/match-store";
-import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { BallStrip } from "./ball-strip";
+import { ScorecardConditions } from "./scorecard-meta";
+import { ScorecardPlayers } from "./scorecard-players";
+import { ScorecardScore } from "./scorecard-score";
+import { ScorecardStatusBadge } from "./scorecard-status";
+import { SimControls } from "./sim-controls";
 
 export function Scorecard() {
   useMatchWs("demo");
-  const { token, user } = useAuthStore();
-  const { title, conditions, balls, status, isOffline } = useMatchStore();
-
-  async function sim(action: "start" | "pause" | "step" | "reset") {
-    if (!token) return;
-    await fetch("/api/matches/demo/simulate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ action }),
-    });
-    const since = useMatchStore.getState().lastSeq;
-    const bRes = await fetch(`/api/matches/demo/balls?since=${since}`);
-    if (bRes.ok) {
-      for (const b of (await bRes.json()).balls || []) useMatchStore.getState().applyBall(b);
-    }
-  }
+  const { token, role, authStatus } = useAuthStore(
+    useShallow((s) => ({ token: s.token, role: s.user?.role, authStatus: s.authStatus })),
+  );
+  const { title, conditions, balls, status, loading, error, isOffline } = useMatchStore(
+    useShallow((s) => ({
+      title: s.title, conditions: s.conditions, balls: s.balls,
+      status: s.status, loading: s.loading, error: s.error, isOffline: s.isOffline,
+    })),
+  );
 
   const latest = balls[balls.length - 1];
   const s = latest?.score;
-  const stats = latest ? computeInningsStats(balls, latest.innings) : null;
-  const s1 = latest && stats ? stats.batters[latest.striker] : null;
-  const s2 = latest && stats ? stats.batters[latest.non_striker] : null;
-  const bw = latest && stats ? stats.bowlers[latest.bowler] : null;
+  const stats = latest ? computeInningsStats(balls, latest.innings, latest.cycle) : null;
   const reqRr = s?.target && s.legalBalls < 120 ? (((s.target - s.runs) * 6) / (120 - s.legalBalls)).toFixed(2) : null;
 
   return (
-    <section aria-label="Scoreboard" className="flex flex-col gap-5 rounded-[20px] border border-[#2C4563] bg-gradient-to-b from-[#17324A] to-[#131C2E] p-5 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-lg font-semibold text-[#EEF2F8] sm:text-xl">{title}</h1>
-        <span className={`rounded-full px-3.5 py-1 text-xs font-bold uppercase ${isOffline ? "bg-[#24314A] text-[#AAB8CE]" : "bg-[#FF6B5E] text-[#1A0503]"}`}>
-          {isOffline ? "Offline · stale" : status === "live" ? "● LIVE" : status}
-        </span>
-      </div>
-      {conditions && (
-        <p className="text-xs text-[#AAB8CE] sm:text-sm">
-          {conditions.stadium.name}, {conditions.stadium.country} · {conditions.stadium.pitch_type} pitch · Humidity {conditions.humidityPct}% · Wind {conditions.windSpeedKmh} km/h · Dew {conditions.dewFactor}
-        </p>
-      )}
-      <div className="flex flex-wrap items-end justify-between gap-4" aria-live="polite">
-        <div>
-          <div className="text-sm font-semibold text-[#C6F24E]">Innings {latest?.innings ?? 1}</div>
-          <div className="font-[family-name:var(--font-condensed)] text-6xl font-bold leading-none sm:text-8xl">
-            {s ? `${s.runs}/${s.wickets}` : "0/0"}{" "}
-            <span className="text-2xl text-[#AAB8CE] sm:text-3xl">{s ? formatOvers(s.legalBalls) : "0.0"} ov</span>
-          </div>
+    <Card className="flex h-full flex-col bg-linear-to-b from-surface-elevated to-card">
+      <CardHeader>
+        <CardTitle className="text-balance text-lg sm:text-xl">{title}</CardTitle>
+        {conditions && <ScorecardConditions conditions={conditions} />}
+        <CardAction><ScorecardStatusBadge isOffline={isOffline} status={status} /></CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col justify-between gap-5">
+        <div className="flex flex-col gap-5">
+          {loading && !latest && (
+            <div className="flex flex-col gap-2.5">
+              <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Spinner /><span>Loading live scorecard…</span>
+              </div>
+              <Skeleton className="h-16 w-full rounded-xl" />
+            </div>
+          )}
+          {error && !latest && (
+            <Alert variant="destructive">
+              <HugeiconsIcon icon={AlertCircleIcon} aria-hidden="true" />
+              <AlertTitle>Feed unavailable</AlertTitle>
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+          <ScorecardScore
+            innings={latest?.innings ?? 1}
+            runs={s?.runs ?? 0}
+            wickets={s?.wickets ?? 0}
+            legalBalls={s?.legalBalls ?? 0}
+            runRate={s?.runRate ?? 0}
+            target={s?.target ?? null}
+            reqRr={reqRr}
+          />
+          {latest && stats && (
+            <ScorecardPlayers
+              striker={latest.striker} nonStriker={latest.non_striker} bowler={latest.bowler}
+              strikerStat={stats.batters[latest.striker] ?? null}
+              nonStrikerStat={stats.batters[latest.non_striker] ?? null}
+              bowlerStat={stats.bowlers[latest.bowler] ?? null}
+            />
+          )}
         </div>
-        <div className="flex gap-6 font-[family-name:var(--font-condensed)]">
-          {s?.target && <div><div className="font-sans text-xs text-[#AAB8CE]">Target</div><div className="text-3xl font-bold">{s.target}</div></div>}
-          <div><div className="font-sans text-xs text-[#AAB8CE]">Run rate</div><div className="text-3xl font-bold">{s?.runRate ?? "0.00"}</div></div>
-          {reqRr && <div><div className="font-sans text-xs text-[#AAB8CE]">Required</div><div className="text-3xl font-bold text-[#FFC857]">{reqRr}</div></div>}
+        <div className="flex flex-col gap-3">
+          <BallStrip balls={balls} />
+          {authStatus === "authenticated" && role === "admin" && token && <SimControls token={token} />}
         </div>
-      </div>
-      {latest && (
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-          <div className="rounded-xl bg-[#0B1220] px-4 py-3">
-            <div className="text-xs text-[#AAB8CE]">On strike</div>
-            <div className="truncate font-semibold">{latest.striker}</div>
-            <div className="text-lg font-bold">{s1 ? s1.runs : 0} <span className="text-xs font-normal text-[#AAB8CE]">({s1 ? s1.balls : 0})</span></div>
-          </div>
-          <div className="rounded-xl bg-[#0B1220] px-4 py-3">
-            <div className="text-xs text-[#AAB8CE]">Non-striker</div>
-            <div className="truncate font-semibold">{latest.non_striker}</div>
-            <div className="text-lg font-bold">{s2 ? s2.runs : 0} <span className="text-xs font-normal text-[#AAB8CE]">({s2 ? s2.balls : 0})</span></div>
-          </div>
-          <div className="rounded-xl bg-[#0B1220] px-4 py-3">
-            <div className="text-xs text-[#AAB8CE]">Bowling</div>
-            <div className="truncate font-semibold">{latest.bowler}</div>
-            <div className="text-lg font-bold">{bw ? `${bw.wickets}/${bw.runsConceded}` : "0/0"} <span className="text-xs font-normal text-[#AAB8CE]">({bw ? `${formatOvers(bw.legalBalls)} · ${bw.maidens}m` : "0.0"})</span></div>
-          </div>
-        </div>
-      )}
-      <BallStrip balls={balls} />
-      {user?.role === "admin" && (
-        <div className="flex flex-wrap gap-2 pt-1">
-          {(["start", "pause", "step", "reset"] as const).map((act) => (
-            <Button key={act} size="sm" variant="outline" className="border-[#2C4563] bg-[#0B1220] text-[#EEF2F8] hover:bg-[#1B2740]" onClick={() => sim(act)}>
-              {act}
-            </Button>
-          ))}
-        </div>
-      )}
-    </section>
+      </CardContent>
+    </Card>
   );
 }

@@ -14,3 +14,10 @@ export function scorePrediction(pick: Bucket, runs: number): 10 | 3 | 0 {
   const actualIdx = BUCKETS.indexOf(actual);
   return Math.abs(pickIdx - actualIdx) === 1 ? 3 : 0;
 }
+
+export function getNextPredictableOver(legalBalls?: number): number {
+  if (legalBalls === undefined) return 1;
+  if (legalBalls === 0) return 2;
+  if (legalBalls % 6 === 0) return Math.min(20, legalBalls / 6 + 1);
+  return Math.min(20, Math.floor(legalBalls / 6) + 2);
+}
