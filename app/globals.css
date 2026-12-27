@@ -1,0 +1,98 @@
+/* Hallmark · redesign: polish · scope: app · theme: brand */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-condensed: var(--font-condensed);
+  --font-commentary: var(--font-commentary);
+  --font-mono: var(--font-mono);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-surface-elevated: var(--surface-elevated);
+}
+
+:root {
+  --background: #0B1220;
+  --foreground: #EEF2F8;
+  --card: #131C2E;
+  --card-foreground: #EEF2F8;
+  --popover: #131C2E;
+  --popover-foreground: #EEF2F8;
+  --primary: #C6F24E;
+  --primary-foreground: #0B1220;
+  --secondary: #1B2740;
+  --secondary-foreground: #EEF2F8;
+  --accent: #1B2740;
+  --accent-foreground: #EEF2F8;
+  --muted: #1B2740;
+  --muted-foreground: #AAB8CE;
+  --border: #24314A;
+  --input: #24314A;
+  --ring: #C6F24E;
+  --destructive: #FF6B5E;
+  --warning: #FFC857;
+  --warning-foreground: #1A0503;
+  --success: #2A9D8F;
+  --success-foreground: #EEF2F8;
+  --surface-elevated: #17324A;
+  --radius: 1rem;
+  color-scheme: dark;
+}
+
+html, body {
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+input, textarea {
+  caret-color: var(--primary);
+}
+
+@layer base {
+  /* Tailwind's default border colour is the text colour, which outlines every card in white. */
+  *, ::before, ::after {
+    border-color: var(--border);
+  }
+
+  /* The only focus outline. Text fields opt out and change their border colour instead. */
+  :focus-visible {
+    outline: 1px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes googly-bob {
+  50% { transform: translateY(-6px); }
+}
+
+.googly-bob { animation: googly-bob 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .googly-bob { animation: none; }
+}

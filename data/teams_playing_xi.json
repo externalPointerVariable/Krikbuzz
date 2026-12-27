@@ -1,0 +1,366 @@
+{
+  "tournament": "ICC Men's T20 World Cup 2026",
+  "note": "Projected T20I Playing XIs across all 20 teams in Groups A-D; match-day XIs vary by pitch, conditions, and opposition.",
+  "teams": [
+    {
+      "group": "A",
+      "team": "India",
+      "captain": "Suryakumar Yadav",
+      "playing_xi": [
+        "Abhishek Sharma",
+        "Sanju Samson",
+        "Tilak Varma",
+        "Suryakumar Yadav",
+        "Hardik Pandya",
+        "Rinku Singh",
+        "Axar Patel",
+        "Washington Sundar",
+        "Arshdeep Singh",
+        "Jasprit Bumrah",
+        "Varun Chakaravarthy"
+      ]
+    },
+    {
+      "group": "A",
+      "team": "Pakistan",
+      "captain": "Salman Ali Agha",
+      "playing_xi": [
+        "Saim Ayub",
+        "Sahibzada Farhan",
+        "Babar Azam",
+        "Mohammad Rizwan",
+        "Salman Ali Agha",
+        "Shadab Khan",
+        "Iftikhar Ahmed",
+        "Shaheen Shah Afridi",
+        "Naseem Shah",
+        "Haris Rauf",
+        "Abrar Ahmed"
+      ]
+    },
+    {
+      "group": "A",
+      "team": "USA",
+      "captain": "Monank Patel",
+      "playing_xi": [
+        "Steven Taylor",
+        "Andries Gous",
+        "Monank Patel",
+        "Aaron Jones",
+        "Nitish Kumar",
+        "Corey Anderson",
+        "Harmeet Singh",
+        "Shadley van Schalkwyk",
+        "Jasdeep Singh",
+        "Nosthush Kenjige",
+        "Saurabh Netravalkar"
+      ]
+    },
+    {
+      "group": "A",
+      "team": "Netherlands",
+      "captain": "Scott Edwards",
+      "playing_xi": [
+        "Michael Levitt",
+        "Max O'Dowd",
+        "Vikramjit Singh",
+        "Sybrand Engelbrecht",
+        "Bas de Leede",
+        "Scott Edwards",
+        "Teja Nidamanuru",
+        "Logan van Beek",
+        "Tim Pringle",
+        "Aryan Dutt",
+        "Paul van Meekeren"
+      ]
+    },
+    {
+      "group": "A",
+      "team": "Namibia",
+      "captain": "Gerhard Erasmus",
+      "playing_xi": [
+        "Nikolaas Davin",
+        "JP Kotze",
+        "Jan Frylinck",
+        "Gerhard Erasmus",
+        "JJ Smit",
+        "Zane Green",
+        "David Wiese",
+        "Ruben Trumpelmann",
+        "Bernard Scholtz",
+        "Tangeni Lungameni",
+        "Ben Shikongo"
+      ]
+    },
+    {
+      "group": "B",
+      "team": "Australia",
+      "captain": "Mitchell Marsh",
+      "playing_xi": [
+        "Travis Head",
+        "Mitchell Marsh",
+        "Josh Inglis",
+        "Glenn Maxwell",
+        "Marcus Stoinis",
+        "Tim David",
+        "Matthew Short",
+        "Pat Cummins",
+        "Mitchell Starc",
+        "Adam Zampa",
+        "Josh Hazlewood"
+      ]
+    },
+    {
+      "group": "B",
+      "team": "Sri Lanka",
+      "captain": "Charith Asalanka",
+      "playing_xi": [
+        "Pathum Nissanka",
+        "Kusal Mendis",
+        "Kusal Perera",
+        "Kamindu Mendis",
+        "Charith Asalanka",
+        "Dasun Shanaka",
+        "Wanindu Hasaranga",
+        "Dunith Wellalage",
+        "Maheesh Theekshana",
+        "Matheesha Pathirana",
+        "Nuwan Thushara"
+      ]
+    },
+    {
+      "group": "B",
+      "team": "Zimbabwe",
+      "captain": "Sikandar Raza",
+      "playing_xi": [
+        "Brian Bennett",
+        "Tadiwanashe Marumani",
+        "Dion Myers",
+        "Sikandar Raza",
+        "Ryan Burl",
+        "Clive Madande",
+        "Tashinga Musekiwa",
+        "Wellington Masakadza",
+        "Richard Ngarava",
+        "Blessing Muzarabani",
+        "Trevor Gwandu"
+      ]
+    },
+    {
+      "group": "B",
+      "team": "Ireland",
+      "captain": "Paul Stirling",
+      "playing_xi": [
+        "Paul Stirling",
+        "Ross Adair",
+        "Lorcan Tucker",
+        "Harry Tector",
+        "Curtis Campher",
+        "George Dockrell",
+        "Mark Adair",
+        "Barry McCarthy",
+        "Craig Young",
+        "Joshua Little",
+        "Benjamin White"
+      ]
+    },
+    {
+      "group": "B",
+      "team": "Oman",
+      "captain": "Jatinder Singh",
+      "playing_xi": [
+        "Jatinder Singh",
+        "Kashyap Prajapati",
+        "Aqib Ilyas",
+        "Zeeshan Maqsood",
+        "Khalid Kail",
+        "Ayaan Khan",
+        "Mehran Khan",
+        "Naseem Khushi",
+        "Shakeel Ahmed",
+        "Kaleemullah",
+        "Bilal Khan"
+      ]
+    },
+    {
+      "group": "C",
+      "team": "England",
+      "captain": "Jos Buttler",
+      "playing_xi": [
+        "Phil Salt",
+        "Ben Duckett",
+        "Jos Buttler",
+        "Harry Brook",
+        "Liam Livingstone",
+        "Jacob Bethell",
+        "Sam Curran",
+        "Jofra Archer",
+        "Adil Rashid",
+        "Mark Wood",
+        "Reece Topley"
+      ]
+    },
+    {
+      "group": "C",
+      "team": "West Indies",
+      "captain": "Rovman Powell",
+      "playing_xi": [
+        "Brandon King",
+        "Johnson Charles",
+        "Nicholas Pooran",
+        "Shai Hope",
+        "Rovman Powell",
+        "Sherfane Rutherford",
+        "Andre Russell",
+        "Romario Shepherd",
+        "Akeal Hosein",
+        "Gudakesh Motie",
+        "Alzarri Joseph"
+      ]
+    },
+    {
+      "group": "C",
+      "team": "Scotland",
+      "captain": "Richie Berrington",
+      "playing_xi": [
+        "George Munsey",
+        "Michael Jones",
+        "Brandon McMullen",
+        "Richie Berrington",
+        "Matthew Cross",
+        "Michael Leask",
+        "Mark Watt",
+        "Chris Greaves",
+        "Safyaan Sharif",
+        "Brad Wheal",
+        "Bradley Currie"
+      ]
+    },
+    {
+      "group": "C",
+      "team": "Nepal",
+      "captain": "Rohit Paudel",
+      "playing_xi": [
+        "Kushal Bhurtel",
+        "Aasif Sheikh",
+        "Anil Sah",
+        "Rohit Paudel",
+        "Kushal Malla",
+        "Dipendra Singh Airee",
+        "Gulsan Jha",
+        "Sompal Kami",
+        "Karan KC",
+        "Sandeep Lamichhane",
+        "Abinash Bohara"
+      ]
+    },
+    {
+      "group": "C",
+      "team": "Italy",
+      "captain": "Gareth Berg",
+      "playing_xi": [
+        "Justin Mosca",
+        "Anthony Mosca",
+        "Marcus Campopiano",
+        "Wayne Madsen",
+        "Harry Manenti",
+        "Gian-Piero Meade",
+        "Ben Manenti",
+        "Gareth Berg",
+        "Crishan Kalugamage",
+        "Jaspreet Singh",
+        "Thomas Draca"
+      ]
+    },
+    {
+      "group": "D",
+      "team": "New Zealand",
+      "captain": "Mitchell Santner",
+      "playing_xi": [
+        "Finn Allen",
+        "Devon Conway",
+        "Rachin Ravindra",
+        "Daryl Mitchell",
+        "Glenn Phillips",
+        "Mark Chapman",
+        "Michael Bracewell",
+        "Mitchell Santner",
+        "Matt Henry",
+        "Lockie Ferguson",
+        "Ish Sodhi"
+      ]
+    },
+    {
+      "group": "D",
+      "team": "South Africa",
+      "captain": "Aiden Markram",
+      "playing_xi": [
+        "Reeza Hendricks",
+        "Ryan Rickelton",
+        "Aiden Markram",
+        "Tristan Stubbs",
+        "Heinrich Klaasen",
+        "David Miller",
+        "Marco Jansen",
+        "Keshav Maharaj",
+        "Kagiso Rabada",
+        "Anrich Nortje",
+        "Tabraiz Shamsi"
+      ]
+    },
+    {
+      "group": "D",
+      "team": "Afghanistan",
+      "captain": "Rashid Khan",
+      "playing_xi": [
+        "Rahmanullah Gurbaz",
+        "Ibrahim Zadran",
+        "Sediqullah Atal",
+        "Azmatullah Omarzai",
+        "Mohammad Nabi",
+        "Gulbadin Naib",
+        "Karim Janat",
+        "Rashid Khan",
+        "Noor Ahmad",
+        "Naveen-ul-Haq",
+        "Fazalhaq Farooqi"
+      ]
+    },
+    {
+      "group": "D",
+      "team": "Canada",
+      "captain": "Nicholas Kirton",
+      "playing_xi": [
+        "Aaron Johnson",
+        "Navneet Dhaliwal",
+        "Pargat Singh",
+        "Nicholas Kirton",
+        "Shreyas Movva",
+        "Harsh Thaker",
+        "Saad Bin Zafar",
+        "Dilon Heyliger",
+        "Kaleem Sana",
+        "Jeremy Gordon",
+        "Junaid Siddiqui"
+      ]
+    },
+    {
+      "group": "D",
+      "team": "UAE",
+      "captain": "Muhammad Waseem",
+      "playing_xi": [
+        "Muhammad Waseem",
+        "Alishan Sharafu",
+        "Vriitya Aravind",
+        "Asif Khan",
+        "Basil Hameed",
+        "Ali Naseer",
+        "Aayan Afzal Khan",
+        "Dhruv Parashar",
+        "Junaid Siddique",
+        "Muhammad Jawadullah",
+        "Karthik Meiyappan"
+      ]
+    }
+  ]
+}
