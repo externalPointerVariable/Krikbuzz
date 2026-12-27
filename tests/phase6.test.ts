@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import manifest from "@/app/manifest";
 import { useMatchStore } from "@/lib/stores/match-store";
+import { cacheGet, cacheSet } from "@/lib/upstash";
 import { encodeRespCommand, extractRespMessages } from "@/server/redis-bus";
 
-describe("Phase 6 PWA, offline state & Redis RESP2", () => {
+describe("Phase 6 PWA, offline state, Upstash & Redis RESP2", () => {
   it("provides a valid installable PWA manifest", () => {
     const m = manifest();
     expect(m.name).toBe("Krikbuzz Live");
@@ -17,6 +18,12 @@ describe("Phase 6 PWA, offline state & Redis RESP2", () => {
     expect(useMatchStore.getState().isOffline).toBe(true);
     s.setOffline(false);
     expect(useMatchStore.getState().isOffline).toBe(false);
+  });
+
+  it("caches and retrieves values via lib/upstash in-memory fallback", async () => {
+    await cacheSet("test:key:1", "Answer 42", 60);
+    expect(await cacheGet("test:key:1")).toBe("Answer 42");
+    expect(await cacheGet("test:missing")).toBeNull();
   });
 
   it("encodes and parses Redis RESP2 pub/sub frames", () => {

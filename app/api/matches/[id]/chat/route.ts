@@ -5,7 +5,7 @@ import { chatMessages, users } from "@/db/schema";
 import { requireUser } from "@/lib/auth/guards";
 import { getDb } from "@/lib/db";
 import { moderateText } from "@/lib/moderation";
-import { checkRateLimit } from "@/lib/ratelimit";
+import { checkAsyncRateLimit } from "@/lib/ratelimit";
 import { publishMatchEvent } from "@/server/bus";
 
 const chatSchema = z.object({ text: z.string().trim().min(1).max(280) });
@@ -39,7 +39,7 @@ export async function POST(
 ) {
   const auth = await requireUser(req);
   if (auth.error) return auth.error;
-  if (!checkRateLimit(`chat:${auth.user.id}`, 5, 10_000)) {
+  if (!(await checkAsyncRateLimit(`chat:${auth.user.id}`, 5, 10_000))) {
     return NextResponse.json({ error: "Too many messages. Slow down." }, { status: 429 });
   }
 

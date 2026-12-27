@@ -7,11 +7,11 @@ Browser (Next.js App Router + Zustand + PWA SW)
 Single Node Process (server.ts)
    ├── Next.js Request Handler (/api/*, pages)
    ├── WebSocket Hub (server/ws-hub.ts, server/ws-client.ts)
-   ├── Match Event Bus (server/bus.ts ──► optional Redis RESP2 Pub/Sub)
+   ├── Match Event Bus (server/bus.ts ──► optional Upstash/Redis TLS Pub/Sub)
    └── Simulator (server/simulator.ts, pg_try_advisory_lock leader)
           │
-          ▼
-PostgreSQL (source of truth: users, matches, balls, predictions, chat_messages, innings_summaries)
+          ├──► Supabase PostgreSQL (users, matches, balls, predictions, chat_messages, innings_summaries)
+          └──► Upstash Redis REST (lib/upstash.ts: /ask cache, in-memory fallback)
 ```
 
 ## Key Design Guarantees

@@ -20,7 +20,7 @@ pnpm dev               # starts custom server (Next.js + /ws + simulator)
 - **M3 Realtime**: Buffered `/ws?matchId=demo&since=N` replay, 25s ping/pong + `hb` frames, 1 MB `bufferedAmount` backpressure drop, Zustand reconnect with backoff + jitter.
 - **M4 Predictions & Chat**: `FOR SHARE` over-locking, 10/3/0 scoring on over completion, leaderboard, 5-msg/10s sliding-window rate limit, Hinglish/English local + optional AI moderation.
 - **M5 / G2 AI**: 760 pre-generated commentary lines (`data/commentary.json`) + async 1.5s AI fallback with number-hallucination guard (`LIVE_AI_COMMENTARY=true` forces the live async path; `tsx scripts/gen-commentary.ts --llm` enriches batches via LLM); `/ask` with 8 fixed SQL intents, refusal for unknown questions, and caching; 3-highlight innings summaries.
-- **Bonus & G1**: Installable PWA (`app/manifest.ts`, `public/sw.js`) with offline stale indicator; 2-instance `docker-compose.yml` with `pg_try_advisory_lock` + Redis pub/sub (`server/redis-bus.ts`).
+- **Bonus & G1**: Installable PWA (`app/manifest.ts`, `public/sw.js`) with offline stale indicator; Upstash REST caching (`lib/upstash.ts`) + optional `rediss://` TLS pub/sub (`server/redis-bus.ts`) & `pg_try_advisory_lock`.
 
 ## AI Usage Log
 - **Design & Coding**: Built phase-by-phase with Antigravity using `Phase/` specs and strict ≤ 100-line modules; all API contracts, cricket rules, and SQL queries verified with Vitest unit & contract tests.

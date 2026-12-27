@@ -39,3 +39,8 @@ export function publishMatchEvent(event: MatchEvent): void {
   }
   bus.emit(`match:${event.matchId}`, event);
 }
+
+export function closeMatchBus(): void {
+  globalForBus.__redisBridge?.close();
+  globalForBus.__redisBridge = undefined;
+}

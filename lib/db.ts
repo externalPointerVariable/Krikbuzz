@@ -24,7 +24,15 @@ export function getPool(): Pool {
   if (!globalForDb.__pgPool) {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) throw new Error("DATABASE_URL is not set");
-    globalForDb.__pgPool = new Pool({ connectionString, ssl: pgSslConfig(connectionString) });
+    const pool = new Pool({
+      connectionString,
+      ssl: pgSslConfig(connectionString),
+      max: 10,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 5_000,
+    });
+    pool.on("error", (err) => console.error("[db] Idle pool error:", err.message));
+    globalForDb.__pgPool = pool;
   }
   return globalForDb.__pgPool;
 }

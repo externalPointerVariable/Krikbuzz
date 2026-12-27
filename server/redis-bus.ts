@@ -1,4 +1,7 @@
 import { Socket } from "node:net";
+import { connect as tlsConnect } from "node:tls";
+
+const MAX_RETRIES = 8;
 
 export function encodeRespCommand(parts: string[]): string {
   const chunks = [`*${parts.length}\r\n`];
@@ -23,8 +26,7 @@ export function extractRespMessages(buffer: string): { messages: string[]; rest:
     const msgLen = Number.parseInt(lines[5].slice(1), 10);
     if (lines[1] === "$7" && lines[2] === "message" && !Number.isNaN(msgLen)) {
       messages.push(lines[6]);
-      const consumed = lines.slice(0, 7).join("\r\n").length + 2;
-      idx += consumed;
+      idx += lines.slice(0, 7).join("\r\n").length + 2;
     } else {
       idx += 4;
     }
@@ -32,33 +34,70 @@ export function extractRespMessages(buffer: string): { messages: string[]; rest:
   return { messages, rest: buffer.slice(idx) };
 }
 
-export function createRedisBridge(
-  redisUrl: string,
-  onEvent: (rawJson: string) => void,
-) {
-  const u = new URL(redisUrl);
+function openRedisSocket(u: URL, onReady: (sock: Socket) => void): Socket {
   const port = Number.parseInt(u.port || "6379", 10);
   const host = u.hostname || "127.0.0.1";
-  const pub = new Socket();
-  const sub = new Socket();
-  let buf = "";
+  const pass = u.password ? decodeURIComponent(u.password) : "";
+  const afterConnect = (sock: Socket) => {
+    if (pass) sock.write(encodeRespCommand(["AUTH", pass]));
+    onReady(sock);
+  };
+  if (u.protocol === "rediss:") {
+    return tlsConnect({ host, port, servername: host }, function (this: Socket) {
+      afterConnect(this);
+    });
+  }
+  const s = new Socket();
+  s.connect(port, host, () => afterConnect(s));
+  return s;
+}
 
-  pub.connect(port, host);
-  sub.connect(port, host, () => {
-    sub.write(encodeRespCommand(["PSUBSCRIBE", "krikbuzz:*"]));
-  });
-  sub.on("data", (chunk) => {
-    buf += chunk.toString("utf8");
-    const parsed = extractRespMessages(buf);
-    buf = parsed.rest;
-    for (const m of parsed.messages) onEvent(m);
-  });
-  pub.on("error", () => {});
-  sub.on("error", () => {});
+export function createRedisBridge(redisUrl: string, onEvent: (rawJson: string) => void) {
+  const u = new URL(redisUrl);
+  let pub: Socket | null = null;
+  let sub: Socket | null = null;
+  let closed = false;
+  let retries = 0;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
+  const connect = () => {
+    if (closed) return;
+    let buf = "";
+    const p = openRedisSocket(u, () => { retries = 0; });
+    p.setTimeout(10_000);
+    const s = openRedisSocket(u, (sock) => sock.write(encodeRespCommand(["PSUBSCRIBE", "krikbuzz:*"])));
+    s.on("data", (chunk) => {
+      buf += chunk.toString("utf8");
+      const parsed = extractRespMessages(buf);
+      buf = parsed.rest;
+      for (const m of parsed.messages) onEvent(m);
+    });
+    const schedule = (err?: Error) => {
+      if (err) console.warn("[redis] Socket error:", err.message);
+      if (closed || retryTimer || retries >= MAX_RETRIES) return;
+      const delay = Math.min(1000 * 2 ** retries, 15_000);
+      retries += 1;
+      retryTimer = setTimeout(() => { retryTimer = null; connect(); }, delay);
+    };
+    p.on("error", schedule);
+    s.on("error", schedule);
+    s.on("close", () => schedule());
+    pub = p;
+    sub = s;
+  };
+
+  connect();
   return {
     publish: (matchId: string, payload: string) => {
-      if (!pub.destroyed) pub.write(encodeRespCommand(["PUBLISH", `krikbuzz:${matchId}`, payload]));
+      if (pub && !pub.destroyed && pub.writable) {
+        pub.write(encodeRespCommand(["PUBLISH", `krikbuzz:${matchId}`, payload]));
+      }
+    },
+    close: () => {
+      closed = true;
+      if (retryTimer) clearTimeout(retryTimer);
+      pub?.destroy();
+      sub?.destroy();
     },
   };
 }
