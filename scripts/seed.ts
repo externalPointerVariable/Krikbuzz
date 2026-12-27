@@ -1,37 +1,32 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { query, getPool } from "../lib/db";
+import { matches, users } from "../db/schema";
+import { getDb, getPool } from "../lib/db";
 import { hashPassword } from "../lib/auth/password";
 
 async function seed() {
   const schemaPath = resolve(process.cwd(), "db/schema.sql");
   const schemaSql = await readFile(schemaPath, "utf8");
-  await query(schemaSql);
+  await getPool().query(schemaSql);
 
-  const adminEmail = process.env.ADMIN_EMAIL || "admin@krikbuzz.local";
+  const db = getDb();
+  const adminEmail = (process.env.ADMIN_EMAIL || "admin@krikbuzz.local").toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD || "admin12345";
-  const adminHash = await hashPassword(adminPassword);
 
-  await query(
-    `INSERT INTO users (email, name, password_hash, role)
-     VALUES ($1, $2, $3, 'admin')
-     ON CONFLICT (email) DO NOTHING`,
-    [adminEmail.toLowerCase(), "Admin", adminHash],
-  );
+  await db
+    .insert(users)
+    .values({ email: adminEmail, name: "Admin", passwordHash: await hashPassword(adminPassword), role: "admin" })
+    .onConflictDoNothing({ target: users.email });
 
-  const fanHash = await hashPassword("fan12345");
-  await query(
-    `INSERT INTO users (email, name, password_hash, role)
-     VALUES ($1, $2, $3, 'fan')
-     ON CONFLICT (email) DO NOTHING`,
-    ["fan@krikbuzz.local", "Test Fan", fanHash],
-  );
+  await db
+    .insert(users)
+    .values({ email: "fan@krikbuzz.local", name: "Test Fan", passwordHash: await hashPassword("fan12345"), role: "fan" })
+    .onConflictDoNothing({ target: users.email });
 
-  await query(
-    `INSERT INTO matches (id, title, status, cycle, innings, current_over, script_id)
-     VALUES ('demo', 'IND vs AUS · T20 Demo', 'live', 1, 1, 1, 1)
-     ON CONFLICT (id) DO NOTHING`,
-  );
+  await db
+    .insert(matches)
+    .values({ id: "demo", title: "India vs Australia · T20 WC 2026", status: "live", cycle: 1, innings: 1, currentOver: 1, scriptId: 1 })
+    .onConflictDoNothing({ target: matches.id });
 
   console.log("Seed completed.");
 }

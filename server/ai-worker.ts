@@ -1,10 +1,8 @@
-import { query } from "@/lib/db";
+import { and, eq } from "drizzle-orm";
+import { balls } from "@/db/schema";
+import { getDb } from "@/lib/db";
 import { callLlm } from "@/lib/llm";
-import {
-  templateCommentary,
-  validateCommentaryNumbers,
-  type BallFact,
-} from "@/lib/commentary";
+import { templateCommentary, validateCommentaryNumbers, type BallFact } from "@/lib/commentary";
 import { publishMatchEvent } from "./bus";
 
 export async function enrichBallCommentary(
@@ -18,22 +16,15 @@ export async function enrichBallCommentary(
     "Write one punchy cricket commentary sentence using ONLY the numbers provided.",
     1500,
   );
-  const commentary =
-    aiLine && validateCommentaryNumbers(aiLine, ball)
-      ? aiLine
-      : templateCommentary(ball);
+  const commentary = aiLine && validateCommentaryNumbers(aiLine, ball) ? aiLine : templateCommentary(ball);
 
   if (process.env.DATABASE_URL) {
-    await query(
-      "UPDATE balls SET commentary = $3 WHERE match_id = $1 AND seq = $2",
-      [matchId, seq, commentary],
-    ).catch(() => {});
+    await getDb()
+      .update(balls)
+      .set({ commentary })
+      .where(and(eq(balls.matchId, matchId), eq(balls.seq, seq)))
+      .catch(() => {});
   }
-  publishMatchEvent({
-    type: "commentary",
-    matchId,
-    seq,
-    payload: { commentary },
-  });
+  publishMatchEvent({ type: "commentary", matchId, seq, payload: { commentary } });
   return commentary;
 }

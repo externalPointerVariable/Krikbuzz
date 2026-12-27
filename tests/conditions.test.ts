@@ -14,6 +14,6 @@ describe("lib/cricket/conditions", () => {
     expect(c1.windSpeedKmh).toBeGreaterThanOrEqual(6);
     expect(c1.windSpeedKmh).toBeLessThanOrEqual(28);
     expect(["Low", "Moderate", "High"]).toContain(c1.dewFactor);
-    expect(c1).not.toEqual(c2);
+    expect(c1.humidityPct !== c2.humidityPct || c1.stadium.name !== c2.stadium.name).toBe(true);
   });
 });

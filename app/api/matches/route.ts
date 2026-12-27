@@ -1,13 +1,22 @@
+import { asc } from "drizzle-orm";
 import { connection, NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import { matches } from "@/db/schema";
+import { getDb } from "@/lib/db";
 
 export async function GET() {
   await connection();
-  const res = await query(
-    `SELECT id, title, status, cycle, innings, current_over, script_id,
-            delivery_index, last_seq, sim_running
-     FROM matches
-     ORDER BY id ASC`,
+  const rows = await getDb().select().from(matches).orderBy(asc(matches.id));
+  return NextResponse.json(
+    {
+      matches: rows.map((m) => ({
+        ...m,
+        current_over: m.currentOver,
+        script_id: m.scriptId,
+        delivery_index: m.deliveryIndex,
+        last_seq: m.lastSeq,
+        sim_running: m.simRunning,
+      })),
+    },
+    { status: 200 },
   );
-  return NextResponse.json({ matches: res.rows }, { status: 200 });
 }

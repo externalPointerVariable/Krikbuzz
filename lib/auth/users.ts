@@ -1,4 +1,6 @@
-import { query } from "../db";
+import { eq } from "drizzle-orm";
+import { users } from "@/db/schema";
+import { getDb } from "../db";
 import type { AuthUser, UserRole } from "./jwt";
 
 export interface UserRow {
@@ -14,22 +16,29 @@ export async function createFanUser(input: {
   name: string;
   passwordHash: string;
 }): Promise<AuthUser> {
-  const res = await query<AuthUser>(
-    `INSERT INTO users (email, name, password_hash, role)
-     VALUES ($1, $2, $3, 'fan')
-     RETURNING id, email, name, role`,
-    [input.email, input.name, input.passwordHash],
-  );
-  return res.rows[0];
+  const [row] = await getDb()
+    .insert(users)
+    .values({
+      email: input.email,
+      name: input.name,
+      passwordHash: input.passwordHash,
+      role: "fan",
+    })
+    .returning({ id: users.id, email: users.email, name: users.name, role: users.role });
+  return row;
 }
 
 export async function findUserByEmail(email: string): Promise<UserRow | null> {
-  const res = await query<UserRow>(
-    `SELECT id, email, name, password_hash, role
-     FROM users
-     WHERE email = $1
-     LIMIT 1`,
-    [email],
-  );
-  return res.rows[0] ?? null;
+  const [row] = await getDb()
+    .select({
+      id: users.id,
+      email: users.email,
+      name: users.name,
+      password_hash: users.passwordHash,
+      role: users.role,
+    })
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1);
+  return row ?? null;
 }

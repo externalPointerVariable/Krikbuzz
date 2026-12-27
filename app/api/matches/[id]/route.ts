@@ -1,25 +1,30 @@
+import { desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { balls, matches } from "@/db/schema";
 import { getMatchConditions } from "@/lib/cricket/conditions";
-import { query } from "@/lib/db";
+import { getDb } from "@/lib/db";
 
 export async function GET(
   _req: Request,
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-  const mRes = await query("SELECT * FROM matches WHERE id = $1 LIMIT 1", [id]);
-  const match = mRes.rows[0];
+  const db = getDb();
+  const [match] = await db.select().from(matches).where(eq(matches.id, id)).limit(1);
   if (!match) {
     return NextResponse.json({ error: "Match not found" }, { status: 404 });
   }
 
-  const bRes = await query(
-    "SELECT * FROM balls WHERE match_id = $1 ORDER BY seq DESC LIMIT 1",
-    [id],
-  );
-  const conditions = getMatchConditions(Number(match.script_id ?? 1), Number(match.cycle ?? 1));
+  const [latest] = await db
+    .select()
+    .from(balls)
+    .where(eq(balls.matchId, id))
+    .orderBy(desc(balls.seq))
+    .limit(1);
+
+  const conditions = getMatchConditions(match.scriptId, match.cycle);
   return NextResponse.json(
-    { match, latestBall: bRes.rows[0] ?? null, conditions },
+    { match, latestBall: latest ?? null, conditions },
     { status: 200 },
   );
 }

@@ -1,41 +1,48 @@
-import { query } from "@/lib/db";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { balls, inningsSummaries } from "@/db/schema";
+import { getDb } from "@/lib/db";
 import { callLlm } from "@/lib/llm";
 import { publishMatchEvent } from "./bus";
 
-export async function generateInningsSummary(
-  matchId: string,
-  cycle: number,
-  innings: number,
-) {
-  const existing = await query(
-    "SELECT summary, highlights FROM innings_summaries WHERE match_id = $1 AND cycle = $2 AND innings = $3",
-    [matchId, cycle, innings],
-  );
-  if (existing.rows[0]) return existing.rows[0];
+export async function generateInningsSummary(matchId: string, cycle: number, innings: number) {
+  const db = getDb();
+  const [existing] = await db
+    .select({ summary: inningsSummaries.summary, highlights: inningsSummaries.highlights })
+    .from(inningsSummaries)
+    .where(and(eq(inningsSummaries.matchId, matchId), eq(inningsSummaries.cycle, cycle), eq(inningsSummaries.innings, innings)));
+  if (existing) return existing;
 
-  const tot = await query<{ runs: string; wkts: string }>(
-    `SELECT COALESCE(SUM(runs_bat + extra_runs),0) AS runs,
-            COUNT(*) FILTER (WHERE wicket_type IS NOT NULL) AS wkts
-     FROM balls WHERE match_id = $1 AND cycle = $2 AND innings = $3`,
-    [matchId, cycle, innings],
-  );
-  const bat = await query<{ striker: string; runs: string }>(
-    `SELECT striker, SUM(runs_bat) AS runs FROM balls
-     WHERE match_id = $1 AND cycle = $2 AND innings = $3
-     GROUP BY striker ORDER BY runs DESC LIMIT 1`,
-    [matchId, cycle, innings],
-  );
-  const bowl = await query<{ bowler: string; wkts: string }>(
-    `SELECT bowler, COUNT(*) FILTER (WHERE wicket_type IS NOT NULL AND wicket_type != 'runout') AS wkts
-     FROM balls WHERE match_id = $1 AND cycle = $2 AND innings = $3
-     GROUP BY bowler ORDER BY wkts DESC LIMIT 1`,
-    [matchId, cycle, innings],
-  );
+  const [tot] = await db
+    .select({
+      runs: sql<number>`COALESCE(SUM(${balls.runsBat} + ${balls.extraRuns}), 0)::int`,
+      wkts: sql<number>`COUNT(*) FILTER (WHERE ${balls.wicketType} IS NOT NULL)::int`,
+    })
+    .from(balls)
+    .where(and(eq(balls.matchId, matchId), eq(balls.cycle, cycle), eq(balls.innings, innings)));
+
+  const [bat] = await db
+    .select({ striker: balls.striker, runs: sql<number>`SUM(${balls.runsBat})::int` })
+    .from(balls)
+    .where(and(eq(balls.matchId, matchId), eq(balls.cycle, cycle), eq(balls.innings, innings)))
+    .groupBy(balls.striker)
+    .orderBy(desc(sql`SUM(${balls.runsBat})`))
+    .limit(1);
+
+  const [bowl] = await db
+    .select({
+      bowler: balls.bowler,
+      wkts: sql<number>`COUNT(*) FILTER (WHERE ${balls.wicketType} IS NOT NULL AND ${balls.wicketType} != 'runout')::int`,
+    })
+    .from(balls)
+    .where(and(eq(balls.matchId, matchId), eq(balls.cycle, cycle), eq(balls.innings, innings)))
+    .groupBy(balls.bowler)
+    .orderBy(desc(sql`COUNT(*) FILTER (WHERE ${balls.wicketType} IS NOT NULL AND ${balls.wicketType} != 'runout')`))
+    .limit(1);
 
   const highlights = [
-    `Innings ${innings} total: ${tot.rows[0]?.runs ?? 0}/${tot.rows[0]?.wkts ?? 0}`,
-    bat.rows[0] ? `Top batter: ${bat.rows[0].striker} (${bat.rows[0].runs} runs)` : "No batting stats",
-    bowl.rows[0] ? `Top bowler: ${bowl.rows[0].bowler} (${bowl.rows[0].wkts} wkts)` : "No bowling stats",
+    `Innings ${innings} total: ${tot?.runs ?? 0}/${tot?.wkts ?? 0}`,
+    bat ? `Top batter: ${bat.striker} (${bat.runs} runs)` : "No batting stats",
+    bowl ? `Top bowler: ${bowl.bowler} (${bowl.wkts} wkts)` : "No bowling stats",
   ];
   const fallback = `Innings ${innings} wrap: ${highlights.join(" | ")}.`;
   const ai = await callLlm(
@@ -45,21 +52,26 @@ export async function generateInningsSummary(
   );
   const summary = ai || fallback;
 
-  await query(
-    `INSERT INTO innings_summaries (match_id, cycle, innings, summary, highlights)
-     VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
-    [matchId, cycle, innings, summary, JSON.stringify(highlights)],
-  );
+  await db
+    .insert(inningsSummaries)
+    .values({ matchId, cycle, innings, summary, highlights })
+    .onConflictDoNothing();
   const payload = { cycle, innings, summary, highlights };
   publishMatchEvent({ type: "summary", matchId, payload });
   return payload;
 }
 
 export async function getLatestSummary(matchId: string) {
-  const res = await query(
-    `SELECT cycle, innings, summary, highlights FROM innings_summaries
-     WHERE match_id = $1 ORDER BY cycle DESC, innings DESC LIMIT 1`,
-    [matchId],
-  );
-  return res.rows[0] ?? null;
+  const [row] = await getDb()
+    .select({
+      cycle: inningsSummaries.cycle,
+      innings: inningsSummaries.innings,
+      summary: inningsSummaries.summary,
+      highlights: inningsSummaries.highlights,
+    })
+    .from(inningsSummaries)
+    .where(eq(inningsSummaries.matchId, matchId))
+    .orderBy(desc(inningsSummaries.cycle), desc(inningsSummaries.innings))
+    .limit(1);
+  return row ?? null;
 }

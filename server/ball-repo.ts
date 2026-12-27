@@ -1,4 +1,8 @@
-import { getPool } from "@/lib/db";
+import { and, desc, eq, gt, sql } from "drizzle-orm";
+import { balls, matches } from "@/db/schema";
+import { getDb } from "@/lib/db";
+import { getMatchConditions } from "@/lib/cricket/conditions";
+import { MATCH_SCRIPTS } from "@/lib/cricket/rosters";
 import { getSeededCommentary, type BallFact } from "@/lib/commentary";
 import { resolveNextDelivery } from "@/lib/cricket/cursor";
 import { enrichBallCommentary } from "./ai-worker";
@@ -7,72 +11,77 @@ import { scoreOverPredictions } from "./prediction-repo";
 import { generateInningsSummary } from "./summary-repo";
 
 export async function stepMatch(matchId: string) {
-  const client = await getPool().connect();
-  let published: { seq: number; row: Record<string, unknown>; seeded: string | null; inningsOver: boolean; cycle: number; innings: number } | null = null;
-  try {
-    await client.query("BEGIN");
-    const mRes = await client.query("SELECT * FROM matches WHERE id = $1 FOR UPDATE", [matchId]);
-    const match = mRes.rows[0];
-    if (!match) {
-      await client.query("ROLLBACK");
-      return null;
-    }
-    const next = resolveNextDelivery(match);
+  const db = getDb();
+  const published = await db.transaction(async (tx) => {
+    const [m] = await tx.select().from(matches).where(eq(matches.id, matchId)).for("update");
+    if (!m) return null;
+
+    const next = resolveNextDelivery({
+      cycle: m.cycle,
+      innings: m.innings,
+      script_id: m.scriptId,
+      delivery_index: m.deliveryIndex,
+    });
     const b = next.ball;
     const useLiveAi = process.env.LIVE_AI_COMMENTARY === "true";
     const seeded = useLiveAi ? null : getSeededCommentary(next.nextScriptId, b.innings, b.deliveryIndex);
-    const uRes = await client.query(
-      `UPDATE matches SET last_seq = last_seq + 1, cycle = $2, innings = $3,
-       current_over = $4, script_id = $5, delivery_index = $6, title = $7
-       WHERE id = $1 RETURNING last_seq`,
-      [matchId, next.nextCycle, next.nextInnings, b.overNo, next.nextScriptId, next.nextDeliveryIndex, next.title],
-    );
-    const seq: number = uRes.rows[0].last_seq;
-    const iRes = await client.query(
-      `INSERT INTO balls (match_id, seq, cycle, innings, over_no, ball_no,
-       delivery_index, striker, non_striker, bowler, runs_bat, extra_runs,
-       extra_type, wicket_type, player_out, score, commentary)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *`,
-      [matchId, seq, next.nextCycle, b.innings, b.overNo, b.ballNo,
-       b.deliveryIndex, b.striker, b.nonStriker, b.bowler, b.runsBat,
-       b.extraRuns, b.extraType, b.wicketType, b.playerOut, JSON.stringify(b.score), seeded],
-    );
+
+    const [u] = await tx
+      .update(matches)
+      .set({
+        lastSeq: sql`${matches.lastSeq} + 1`,
+        cycle: next.nextCycle,
+        innings: next.nextInnings,
+        currentOver: b.overNo,
+        scriptId: next.nextScriptId,
+        deliveryIndex: next.nextDeliveryIndex,
+        title: next.title,
+      })
+      .where(eq(matches.id, matchId))
+      .returning({ lastSeq: matches.lastSeq });
+
+    const [row] = await tx
+      .insert(balls)
+      .values({
+        matchId, seq: u.lastSeq, cycle: next.nextCycle, innings: b.innings,
+        overNo: b.overNo, ballNo: b.ballNo, deliveryIndex: b.deliveryIndex,
+        striker: b.striker, nonStriker: b.nonStriker, bowler: b.bowler,
+        runsBat: b.runsBat, extraRuns: b.extraRuns, extraType: b.extraType,
+        wicketType: b.wicketType, playerOut: b.playerOut, score: b.score, commentary: seeded,
+      })
+      .returning();
+
     if (b.score.legalBalls % 6 === 0 || b.inningsOver) {
-      await scoreOverPredictions(client, matchId, next.nextCycle, b.innings, b.overNo);
+      await scoreOverPredictions(tx, matchId, next.nextCycle, b.innings, b.overNo);
     }
     if (next.nextCycle > 4) {
-      await client.query("DELETE FROM balls WHERE match_id = $1 AND cycle <= $2", [matchId, next.nextCycle - 4]);
+      await tx.delete(balls).where(and(eq(balls.matchId, matchId), gt(sql`${next.nextCycle - 4}`, balls.cycle)));
     }
-    await client.query("COMMIT");
-    published = { seq, row: iRes.rows[0], seeded, inningsOver: b.inningsOver, cycle: next.nextCycle, innings: b.innings };
-  } catch (err) {
-    await client.query("ROLLBACK").catch(() => {});
-    throw err;
-  } finally {
-    client.release();
-  }
+    return { seq: u.lastSeq, row, seeded, inningsOver: b.inningsOver, cycle: next.nextCycle, innings: b.innings };
+  });
+
   if (published) {
-    publishMatchEvent({ type: "ball", matchId, seq: published.seq, payload: published.row });
-    if (!published.seeded) {
-      void enrichBallCommentary(matchId, published.seq, published.row as unknown as BallFact).catch(() => {});
-    }
-    if (published.inningsOver) {
-      void generateInningsSummary(matchId, published.cycle, published.innings).catch(() => {});
-    }
+    const ball = { ...published.row, over_no: published.row.overNo, ball_no: published.row.ballNo, non_striker: published.row.nonStriker, runs_bat: published.row.runsBat, extra_runs: published.row.extraRuns, extra_type: published.row.extraType, wicket_type: published.row.wicketType };
+    publishMatchEvent({ type: "ball", matchId, seq: published.seq, payload: ball });
+    if (!published.seeded) void enrichBallCommentary(matchId, published.seq, ball as unknown as BallFact).catch(() => {});
+    if (published.inningsOver) void generateInningsSummary(matchId, published.cycle, published.innings).catch(() => {});
   }
   return published?.row ?? null;
 }
 
 export async function controlSimulation(matchId: string, action: "start" | "pause" | "step" | "reset") {
   if (action === "step") return stepMatch(matchId);
+  const db = getDb();
   if (action === "start" || action === "pause") {
-    const res = await getPool().query("UPDATE matches SET sim_running = $2 WHERE id = $1 RETURNING *", [matchId, action === "start"]);
-    return res.rows[0] ?? null;
+    const [row] = await db.update(matches).set({ simRunning: action === "start" }).where(eq(matches.id, matchId)).returning();
+    return row ?? null;
   }
-  const res = await getPool().query(
-    `UPDATE matches SET cycle = cycle + 1, innings = 1, current_over = 1,
-     delivery_index = 0, script_id = (script_id % 3) + 1 WHERE id = $1 RETURNING *`,
-    [matchId],
-  );
-  return res.rows[0] ?? null;
+  const [row] = await db
+    .update(matches)
+    .set({ cycle: sql`${matches.cycle} + 1`, innings: 1, currentOver: 1, deliveryIndex: 0, scriptId: sql`(${matches.scriptId} % 3) + 1` })
+    .where(eq(matches.id, matchId))
+    .returning();
+  return row ?? null;
 }
+
+export { getMatchConditions, MATCH_SCRIPTS, desc };

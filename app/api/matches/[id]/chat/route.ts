@@ -1,30 +1,36 @@
+import { desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { chatMessages, users } from "@/db/schema";
 import { requireUser } from "@/lib/auth/guards";
-import { query } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { moderateText } from "@/lib/moderation";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { publishMatchEvent } from "@/server/bus";
 
-const chatSchema = z.object({
-  text: z.string().trim().min(1).max(280),
-});
+const chatSchema = z.object({ text: z.string().trim().min(1).max(280) });
 
 export async function GET(
   _req: Request,
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-  const res = await query(
-    `SELECT c.id, c.match_id, c.user_id, u.name AS user_name, c.text, c.created_at
-     FROM chat_messages c
-     JOIN users u ON u.id = c.user_id
-     WHERE c.match_id = $1
-     ORDER BY c.created_at DESC
-     LIMIT 30`,
-    [id],
-  );
-  return NextResponse.json({ messages: res.rows.reverse() }, { status: 200 });
+  const rows = await getDb()
+    .select({
+      id: chatMessages.id,
+      match_id: chatMessages.matchId,
+      user_id: chatMessages.userId,
+      user_name: users.name,
+      text: chatMessages.text,
+      created_at: chatMessages.createdAt,
+    })
+    .from(chatMessages)
+    .innerJoin(users, eq(users.id, chatMessages.userId))
+    .where(eq(chatMessages.matchId, id))
+    .orderBy(desc(chatMessages.createdAt))
+    .limit(30);
+
+  return NextResponse.json({ messages: rows.reverse() }, { status: 200 });
 }
 
 export async function POST(
@@ -48,13 +54,12 @@ export async function POST(
   }
 
   const { id } = await context.params;
-  const res = await query(
-    `INSERT INTO chat_messages (match_id, user_id, text)
-     VALUES ($1, $2, $3)
-     RETURNING id, match_id, user_id, text, created_at`,
-    [id, auth.user.id, parsed.data.text],
-  );
-  const message = { ...res.rows[0], user_name: auth.user.name };
+  const [row] = await getDb()
+    .insert(chatMessages)
+    .values({ matchId: id, userId: auth.user.id, text: parsed.data.text })
+    .returning();
+
+  const message = { ...row, user_name: auth.user.name };
   publishMatchEvent({ type: "chat", matchId: id, payload: { message } });
   return NextResponse.json({ message }, { status: 201 });
 }

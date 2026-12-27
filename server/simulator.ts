@@ -1,5 +1,7 @@
+import { eq } from "drizzle-orm";
 import { Client } from "pg";
-import { getPool, pgSslConfig } from "@/lib/db";
+import { matches } from "@/db/schema";
+import { getDb, pgSslConfig } from "@/lib/db";
 import { stepMatch } from "./ball-repo";
 
 const DEFAULT_BALL_MS = 2500;
@@ -32,11 +34,7 @@ async function ensureLeader(): Promise<boolean> {
     [LEADER_LOCK_ID],
   );
   globalForSim.__isLeader = Boolean(res.rows[0]?.locked);
-  console.log(
-    globalForSim.__isLeader
-      ? "[sim] Acquired leader lock"
-      : "[sim] Waiting for leader lock (held by another session)",
-  );
+  console.log(globalForSim.__isLeader ? "[sim] Acquired leader lock" : "[sim] Waiting for leader lock");
   return globalForSim.__isLeader;
 }
 
@@ -53,20 +51,20 @@ export function startSimulator(): void {
   setInterval(async () => {
     try {
       if (!(await ensureLeader())) return;
-      const res = await getPool().query("SELECT sim_running FROM matches WHERE id = 'demo'");
-      const row = res.rows[0];
+      const db = getDb();
+      const [row] = await db.select({ simRunning: matches.simRunning }).from(matches).where(eq(matches.id, "demo"));
       if (!row) return;
-      if (!row.sim_running) {
+      if (!row.simRunning) {
         if (!globalForSim.__pausedAt) globalForSim.__pausedAt = Date.now();
         else if (Date.now() - globalForSim.__pausedAt >= AUTO_RESUME_MS) {
-          await getPool().query("UPDATE matches SET sim_running = true WHERE id = 'demo'");
+          await db.update(matches).set({ simRunning: true }).where(eq(matches.id, "demo"));
           globalForSim.__pausedAt = null;
         }
         return;
       }
       globalForSim.__pausedAt = null;
       const ball = await stepMatch("demo");
-      if (ball) console.log(`[sim] seq=${ball.seq} over=${ball.over_no}.${ball.ball_no}`);
+      if (ball) console.log(`[sim] seq=${ball.seq} over=${ball.overNo}.${ball.ballNo}`);
     } catch (err) {
       console.error("[sim] Tick error:", err);
     }

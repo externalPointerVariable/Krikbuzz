@@ -1,5 +1,9 @@
+import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool, type QueryResult, type QueryResultRow } from "pg";
+import * as schema from "../db/schema";
 
+export type DbClient = NodePgDatabase<typeof schema>;
+export type DbTx = Parameters<Parameters<DbClient["transaction"]>[0]>[0];
 export type QueryRunner = <T extends QueryResultRow = QueryResultRow>(
   text: string,
   params?: unknown[],
@@ -7,6 +11,7 @@ export type QueryRunner = <T extends QueryResultRow = QueryResultRow>(
 
 const globalForDb = globalThis as unknown as {
   __pgPool?: Pool;
+  __drizzleDb?: DbClient;
   __queryRunner?: QueryRunner;
 };
 
@@ -19,12 +24,16 @@ export function getPool(): Pool {
   if (!globalForDb.__pgPool) {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) throw new Error("DATABASE_URL is not set");
-    globalForDb.__pgPool = new Pool({
-      connectionString,
-      ssl: pgSslConfig(connectionString),
-    });
+    globalForDb.__pgPool = new Pool({ connectionString, ssl: pgSslConfig(connectionString) });
   }
   return globalForDb.__pgPool;
+}
+
+export function getDb(): DbClient {
+  if (!globalForDb.__drizzleDb) {
+    globalForDb.__drizzleDb = drizzle(getPool(), { schema });
+  }
+  return globalForDb.__drizzleDb;
 }
 
 export function setQueryRunner(runner?: QueryRunner): void {

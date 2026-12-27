@@ -1,5 +1,7 @@
+import { and, asc, eq, gt } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { query } from "@/lib/db";
+import { balls } from "@/db/schema";
+import { getDb } from "@/lib/db";
 
 export async function GET(
   req: Request,
@@ -13,12 +15,25 @@ export async function GET(
     return NextResponse.json({ error: "Invalid since parameter" }, { status: 400 });
   }
 
-  const res = await query(
-    `SELECT * FROM balls
-     WHERE match_id = $1 AND seq > $2
-     ORDER BY seq ASC`,
-    [id, since],
-  );
-  return NextResponse.json({ balls: res.rows }, { status: 200 });
-}
+  const rows = await getDb()
+    .select()
+    .from(balls)
+    .where(and(eq(balls.matchId, id), gt(balls.seq, since)))
+    .orderBy(asc(balls.seq));
 
+  return NextResponse.json(
+    {
+      balls: rows.map((r) => ({
+        ...r,
+        over_no: r.overNo,
+        ball_no: r.ballNo,
+        non_striker: r.nonStriker,
+        runs_bat: r.runsBat,
+        extra_runs: r.extraRuns,
+        extra_type: r.extraType,
+        wicket_type: r.wicketType,
+      })),
+    },
+    { status: 200 },
+  );
+}

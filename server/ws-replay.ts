@@ -1,21 +1,33 @@
-import { query } from "@/lib/db";
+import { and, asc, eq, gt } from "drizzle-orm";
+import { balls, matches } from "@/db/schema";
+import { getDb } from "@/lib/db";
 
 export async function fetchReplayBalls(matchId: string, since: number) {
   if (!process.env.DATABASE_URL) return [];
-  const res = await query<Record<string, unknown>>(
-    `SELECT * FROM balls
-     WHERE match_id = $1 AND seq > $2
-     ORDER BY seq ASC`,
-    [matchId, since],
-  );
-  return res.rows;
+  const rows = await getDb()
+    .select()
+    .from(balls)
+    .where(and(eq(balls.matchId, matchId), gt(balls.seq, since)))
+    .orderBy(asc(balls.seq));
+
+  return rows.map((r) => ({
+    ...r,
+    over_no: r.overNo,
+    ball_no: r.ballNo,
+    non_striker: r.nonStriker,
+    runs_bat: r.runsBat,
+    extra_runs: r.extraRuns,
+    extra_type: r.extraType,
+    wicket_type: r.wicketType,
+  }));
 }
 
 export async function fetchLatestSeq(matchId: string): Promise<number> {
   if (!process.env.DATABASE_URL) return 0;
-  const res = await query<{ last_seq: number }>(
-    "SELECT last_seq FROM matches WHERE id = $1 LIMIT 1",
-    [matchId],
-  );
-  return res.rows[0]?.last_seq ?? 0;
+  const [row] = await getDb()
+    .select({ lastSeq: matches.lastSeq })
+    .from(matches)
+    .where(eq(matches.id, matchId))
+    .limit(1);
+  return row?.lastSeq ?? 0;
 }
